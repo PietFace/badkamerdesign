@@ -13,6 +13,9 @@ on:
       - ".github/workflows/desktop-windows.yml"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -39,3 +42,13 @@ jobs:
           name: BadkamerSchets-Setup
           path: desktop/dist/*.exe
           if-no-files-found: error
+      - name: Publish installer as GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./desktop/package.json').version")
+          TAG="desktop-v${VERSION}-build${{ github.run_number }}"
+          gh release create "$TAG" desktop/dist/*.exe --target "${{ github.sha }}" \
+            --title "BadkamerSchets ${VERSION} (build ${{ github.run_number }})" \
+            --notes "Windows-installer van BadkamerSchets. Download het .exe-bestand hieronder en voer het uit."
