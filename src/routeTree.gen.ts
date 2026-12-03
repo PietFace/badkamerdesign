@@ -10,33 +10,63 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CatalogusRouteImport } from './routes/catalogus'
+import { Route as KlantIdRouteImport } from './routes/klant.$id'
+import { Route as OntwerpIdRouteImport } from './routes/ontwerp.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CatalogusRoute = CatalogusRouteImport.update({
+  id: '/catalogus',
+  path: '/catalogus',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KlantIdRoute = KlantIdRouteImport.update({
+  id: '/klant/$id',
+  path: '/klant/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OntwerpIdRoute = OntwerpIdRouteImport.update({
+  id: '/ontwerp/$id',
+  path: '/ontwerp/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/catalogus': typeof CatalogusRoute
+  '/klant/$id': typeof KlantIdRoute
+  '/ontwerp/$id': typeof OntwerpIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/catalogus': typeof CatalogusRoute
+  '/klant/$id': typeof KlantIdRoute
+  '/ontwerp/$id': typeof OntwerpIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/catalogus': typeof CatalogusRoute
+  '/klant/$id': typeof KlantIdRoute
+  '/ontwerp/$id': typeof OntwerpIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/catalogus' | '/klant/$id' | '/ontwerp/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/catalogus' | '/klant/$id' | '/ontwerp/$id'
+  id: '__root__' | '/' | '/catalogus' | '/klant/$id' | '/ontwerp/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CatalogusRoute: typeof CatalogusRoute
+  KlantIdRoute: typeof KlantIdRoute
+  OntwerpIdRoute: typeof OntwerpIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +78,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/catalogus': {
+      id: '/catalogus'
+      path: '/catalogus'
+      fullPath: '/catalogus'
+      preLoaderRoute: typeof CatalogusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/klant/$id': {
+      id: '/klant/$id'
+      path: '/klant/$id'
+      fullPath: '/klant/$id'
+      preLoaderRoute: typeof KlantIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ontwerp/$id': {
+      id: '/ontwerp/$id'
+      path: '/ontwerp/$id'
+      fullPath: '/ontwerp/$id'
+      preLoaderRoute: typeof OntwerpIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CatalogusRoute: CatalogusRoute,
+  KlantIdRoute: KlantIdRoute,
+  OntwerpIdRoute: OntwerpIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

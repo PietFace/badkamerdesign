@@ -28,3 +28,15 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules (BadkamerSchets)
+
+- UI text is Dutch. Why: the user is a Dutch bathroom designer and shows the app to clients.
+- All measurements in the model are centimetres; plan origin is the room's top-left inner corner, x = room length, y = room width; the 3D scene uses the same numbers (x, height, y). Why: one unit everywhere avoids conversion bugs; only exporters convert (DXF → mm).
+- `src/domain/` is pure TypeScript (types, geometry, pricing, CSV, design operations): no React, three.js or registry imports; rules there have tests in `src/test/`. Why: unit-testable and reusable by exporters.
+- A product type is one file in `src/products/types/` default-exporting a `ProductTypeDef`; the registry picks it up via `import.meta.glob`. Why: adding a product must not touch other files.
+- UI reads and writes designs and the catalogue only through `designRepository` / `catalogRepository` from `src/lib/storage`. Why: localStorage will be swapped for Lovable Cloud.
+- Export formats implement `Exporter` in `src/export/` and are listed in `src/export/index.ts`. Why: more formats (IFC) will follow.
+- Design changes go through `useEditorStore.apply` with pure functions from `src/domain/design-ops.ts`; drags call `checkpoint()` once and then `apply(..., { history: false })`. Why: keeps undo/redo correct.
+- Routes that import the product registry or the 3D scene use `ssr: false`. Why: they need WebGL and browser storage.
+- Future integrations live in `src/integrations/<name>/` (see the READMEs there). Why: agreed extension points for room scans and AI visuals.
