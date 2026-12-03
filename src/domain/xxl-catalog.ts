@@ -10,6 +10,29 @@ export const XXL_IMPORT_SET = "badkamerxxl-2026-12-03";
 
 export const XXL_ITEMS: CatalogItem[] = data as unknown as CatalogItem[];
 
+/**
+ * Brings a stored catalogue up to date with the bundled data of this app version:
+ * - items still in the catalogue get the bundled fields (new prices, photos),
+ * - items never seen before are added,
+ * - items the user deleted (seen before, now missing) stay deleted.
+ * Returns the new catalogue and the ids seen so far.
+ */
+export function syncXxlCatalog(
+  items: CatalogItem[],
+  seen: ReadonlySet<string>,
+): { items: CatalogItem[]; seen: Set<string> } {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  for (const item of XXL_ITEMS) {
+    const current = byId.get(item.id);
+    if (current) byId.set(item.id, { ...current, ...item });
+    else if (!seen.has(item.id)) byId.set(item.id, item);
+  }
+  return { items: [...byId.values()], seen: new Set([...seen, ...XXL_ITEMS.map((i) => i.id)]) };
+}
+
+/** Bump when src/data/badkamerxxl-catalog.json changes, so stored catalogues are synced. */
+export const XXL_DATA_VERSION = "2026-12-03b";
+
 /** Adds missing bundled items and refreshes bundled fields of existing ones (no duplicates). */
 export function mergeXxlCatalog(items: CatalogItem[]): CatalogItem[] {
   const merged = new Map(items.map((item) => [item.id, item]));

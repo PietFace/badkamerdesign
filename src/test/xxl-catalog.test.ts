@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { computePrice } from "@/domain/pricing";
 import { createEmptyDesign } from "@/domain/design-ops";
-import { XXL_IMPORT_SET, XXL_ITEMS, mergeXxlCatalog, tileRef } from "@/domain/xxl-catalog";
+import { XXL_IMPORT_SET, XXL_ITEMS, mergeXxlCatalog, syncXxlCatalog, tileRef } from "@/domain/xxl-catalog";
 import { LocalStorageCatalogRepository } from "@/lib/storage/local-storage";
 import { PRODUCT_TYPES } from "@/products/registry";
 
@@ -53,5 +53,17 @@ describe("one-time import of the BadkamerXXL set", () => {
     await repo.saveAll(first.filter((i) => i.kind !== "toebehoren"));
     const again = await new LocalStorageCatalogRepository().list();
     expect(again.some((i) => i.kind === "toebehoren")).toBe(false);
+  });
+});
+
+describe("syncing the bundled catalogue on app updates", () => {
+  it("refreshes kept items, adds new ones and keeps deleted ones deleted", () => {
+    const [a, b, c] = XXL_ITEMS;
+    const seen = new Set([a!.id, b!.id]);
+    // a kept with an old price, b deleted by the user, c new in this version
+    const { items } = syncXxlCatalog([{ ...a!, prijs: 1 }], seen);
+    expect(items.find((i) => i.id === a!.id)?.prijs).toBe(a!.prijs);
+    expect(items.some((i) => i.id === b!.id)).toBe(false);
+    expect(items.some((i) => i.id === c!.id)).toBe(true);
   });
 });

@@ -3,11 +3,12 @@ import type { CatalogItem, Design } from "@/domain/types";
 import type { CatalogRepository, DesignRepository } from "./types";
 import { migrateDesign } from "@/domain/design-ops";
 import { MAY_IMPORT_SET, mergeMayCatalog } from "@/domain/may-catalog";
-import { XXL_IMPORT_SET, mergeXxlCatalog } from "@/domain/xxl-catalog";
+import { XXL_DATA_VERSION, syncXxlCatalog } from "@/domain/xxl-catalog";
 
 const DESIGNS_KEY = "badkamerschets.designs.v1";
 const CATALOG_KEY = "badkamerschets.catalog.v1";
 const IMPORTS_KEY = "badkamerschets.catalog.imports.v1";
+const XXL_SYNC_KEY = "badkamerschets.catalog.xxl.v1";
 
 function read<T>(key: string): T | null {
   if (typeof localStorage === "undefined") return null;
@@ -63,16 +64,22 @@ export class LocalStorageCatalogRepository implements CatalogRepository {
     const stored = read<CatalogItem[]>(CATALOG_KEY);
     const imports = read<string[]>(IMPORTS_KEY) ?? [];
     let items = stored ?? SAMPLE_CATALOG;
-    // Bundled catalogues are added once; deleted items do not come back.
-    const sets: [string, (i: CatalogItem[]) => CatalogItem[]][] = [
-      [MAY_IMPORT_SET, mergeMayCatalog],
-      [XXL_IMPORT_SET, mergeXxlCatalog],
-    ];
-    const missing = sets.filter(([id]) => !imports.includes(id));
-    if (missing.length === 0) return items;
-    for (const [, merge] of missing) items = merge(items);
-    write(CATALOG_KEY, items);
-    write(IMPORTS_KEY, [...imports, ...missing.map(([id]) => id)]);
+    let changed = false;
+    // May taps: added once; deleted items do not come back.
+    if (!imports.includes(MAY_IMPORT_SET)) {
+      items = mergeMayCatalog(items);
+      write(IMPORTS_KEY, [...imports, MAY_IMPORT_SET]);
+      changed = true;
+    }
+    // BadkamerXXL catalogue: synced whenever the bundled data version changes.
+    const sync = read<{ version: string; seen: string[] }>(XXL_SYNC_KEY);
+    if (sync?.version !== XXL_DATA_VERSION) {
+      const result = syncXxlCatalog(items, new Set(sync?.seen ?? []));
+      items = result.items;
+      write(XXL_SYNC_KEY, { version: XXL_DATA_VERSION, seen: [...result.seen] });
+      changed = true;
+    }
+    if (changed) write(CATALOG_KEY, items);
     return items;
   }
 
