@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 import { AttachedFittingPanel, GlobalTapColour, LooseFittingsPanel } from "./FittingPicker";
 import { CatalogLinkPicker, TilePicker } from "./CatalogPickers";
 import { tileRef } from "@/domain/xxl-catalog";
+import { lookFromItem, variantFromItem } from "@/domain/product-look";
 
 const useApply = () => useEditorStore((s) => s.apply);
 
@@ -117,11 +118,17 @@ export function ProductPanel({
           linked={linked}
           onPick={(item) =>
             apply((d) => {
-              const next = updateProduct(d, product.id, { catalogItemId: item.id });
+              const next = updateProduct(d, product.id, {
+                catalogItemId: item.id,
+                look: lookFromItem(item),
+                variant: variantFromItem(item, product.variant),
+              });
               return resizeProduct(next, product.id, sizeFromCatalog(def, item));
             })
           }
-          onClear={() => apply((d) => updateProduct(d, product.id, { catalogItemId: null }))}
+          onClear={() =>
+            apply((d) => updateProduct(d, product.id, { catalogItemId: null, look: null }))
+          }
         />
         {options.length === 0 && (
           <p className="text-xs text-muted-foreground">

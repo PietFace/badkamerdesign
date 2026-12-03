@@ -46,6 +46,15 @@ export interface PlacedProduct {
   elevation: number;
   variant: string | null;
   catalogItemId: string | null;
+  /** Look taken from the linked catalogue item (colour, rounding, basin position). */
+  look?: ProductLook | null;
+}
+
+export interface ProductLook {
+  front: string | null;
+  sink: string | null;
+  ronding: "links" | "rechts" | "beide" | null;
+  wasbak: "dubbel" | "links" | "midden" | "rechts" | null;
 }
 
 export type TileSizeId = "30x60" | "60x60" | "60x120" | "metro";
