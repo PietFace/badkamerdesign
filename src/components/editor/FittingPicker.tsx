@@ -68,7 +68,7 @@ function Picker({
           <DialogHeader>
             <DialogTitle>{model ?? label}</DialogTitle>
             <DialogDescription>
-              {model ? "Kleur en prijs incl. btw" : "May · BadkamerXXL"}
+              {model ? "Uitvoering en prijs incl. btw" : "BadkamerXXL · prijzen incl. btw"}
             </DialogDescription>
           </DialogHeader>
           {model ? (
@@ -86,7 +86,7 @@ function Picker({
                     <span className="min-w-0 flex-1">
                       {item.kleur
                         ? KRAAN_FINISHES.find((c) => c.id === item.kleur)?.label
-                        : "Grijs inbouwdeel"}
+                        : item.kleurNaam || "Grijs inbouwdeel"}
                     </span>
                     <span className="shrink-0">{formatEuro(item.prijs)}</span>
                   </Button>
@@ -221,10 +221,11 @@ export function LooseFittingsPanel({
   const loose = (design.fittings ?? []).filter((f) => f.attachedToProductId === null);
   const options = catalog.filter(
     (i) =>
-      i.kind === "kraan" &&
-      (i.categorie === "onderdeel" ||
-        i.categorie === "losse-douche" ||
-        i.categorie === "inbouwdeel-wastafelkraan"),
+      i.kind === "toebehoren" ||
+      (i.kind === "kraan" &&
+        (i.categorie === "onderdeel" ||
+          i.categorie === "losse-douche" ||
+          i.categorie === "inbouwdeel-wastafelkraan")),
   );
   return (
     <Section title="Kranen & toebehoren">

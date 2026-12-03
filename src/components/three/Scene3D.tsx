@@ -317,9 +317,11 @@ function RoomScene({ design, catalog }: { design: Design; catalog: CatalogItem[]
       finishes.floor.presetId,
       finishes.floor.color,
       finishes.floor.tileSize,
+      finishes.floor.item?.id,
       finishes.wall.presetId,
       finishes.wall.color,
       finishes.wall.tileSize,
+      finishes.wall.item?.id,
     ],
   );
 

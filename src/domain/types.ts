@@ -76,6 +76,8 @@ export interface TileFinish {
   presetId: string;
   color: string;
   tileSize: TileSizeId;
+  /** Catalogue tile; when set, its size and image replace preset, colour and tileSize in 3D. */
+  item?: TileItemRef | null;
 }
 
 export interface Finishes {
@@ -113,7 +115,8 @@ export interface Design {
 }
 
 export interface CatalogItem {
-  kind?: "product" | "kraan";
+  /** product = drawn in the room; kraan = tap fitting; tegel = floor/wall tile (prijs per m²); toebehoren = loose part. */
+  kind?: "product" | "kraan" | "tegel" | "toebehoren";
   categorie?: KraanCategorie;
   serie?: "Forma" | "Stilo" | null;
   kleur?: KraanFinish;
@@ -135,4 +138,31 @@ export interface CatalogItem {
   voorbeeld: boolean;
   /** Future: GLB model from the manufacturer that replaces the parametric shape. */
   modelUrl: string | null;
+  /** Series or offer line the item belongs to (e.g. "Mondiaz Kurve badmeubel"). */
+  groep?: string;
+  /** Colour/finish as the shop names it. */
+  kleurNaam?: string;
+  /** Tiles: price unit; prijs is then € per m². */
+  eenheid?: "stuk" | "m2";
+  doosPrijs?: number | null;
+  doosM2?: number | null;
+  glans?: boolean;
+  /** Tiles: image of the tile face, relative to the app (public/), e.g. "tegels/x.jpg". */
+  textuur?: string | null;
+  /** Tiles without a usable photo: colour measured from the shop image. */
+  tegelKleur?: string | null;
+  /** Shop label "OP = OP": sold while stocks last. */
+  opOp?: boolean;
+}
+
+/** Snapshot of a catalogue tile chosen for the floor or wall, kept in the design. */
+export interface TileItemRef {
+  id: string;
+  naam: string;
+  /** Tile size in cm as laid: w horizontal, h vertical (wall) / along the room width (floor). */
+  w: number;
+  h: number;
+  textuur: string | null;
+  glans: boolean;
+  url: string;
 }

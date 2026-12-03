@@ -58,6 +58,8 @@ const models = new Map<string, string>(
   ),
 );
 export function fittingModel(item: CatalogItem): string {
+  // Other loose parts: the shop name without its last " - colour" part groups the variants.
+  if (item.kind === "toebehoren" && item.kleurNaam) return item.naam.replace(/ - [^-]*$/, "");
   return models.get(item.id) ?? item.naam.split(" – ")[0] ?? item.naam;
 }
 export function mergeMayCatalog(items: CatalogItem[]): CatalogItem[] {

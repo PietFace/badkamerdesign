@@ -62,18 +62,18 @@ export function computePrice(
     lines.push({
       id: "tiles-floor",
       kind: "tiles",
-      label: "Vloertegels",
+      label: design.finishes.floor.item ? `Vloertegels – ${design.finishes.floor.item.naam}` : "Vloertegels",
       detail: `${formatM2(floorArea)} × ${formatEuro(design.pricing.floorTilePrice)}/m²`,
       amount: round2(floorArea * design.pricing.floorTilePrice),
-      url: "",
+      url: design.finishes.floor.item?.url ?? "",
     });
     lines.push({
       id: "tiles-wall",
       kind: "tiles",
-      label: "Wandtegels",
+      label: design.finishes.wall.item ? `Wandtegels – ${design.finishes.wall.item.naam}` : "Wandtegels",
       detail: `${formatM2(wallArea)} × ${formatEuro(design.pricing.wallTilePrice)}/m²`,
       amount: round2(wallArea * design.pricing.wallTilePrice),
-      url: "",
+      url: design.finishes.wall.item?.url ?? "",
     });
   }
   if (design.pricing.includeLabour) {

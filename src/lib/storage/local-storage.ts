@@ -3,6 +3,7 @@ import type { CatalogItem, Design } from "@/domain/types";
 import type { CatalogRepository, DesignRepository } from "./types";
 import { migrateDesign } from "@/domain/design-ops";
 import { MAY_IMPORT_SET, mergeMayCatalog } from "@/domain/may-catalog";
+import { XXL_IMPORT_SET, mergeXxlCatalog } from "@/domain/xxl-catalog";
 
 const DESIGNS_KEY = "badkamerschets.designs.v1";
 const CATALOG_KEY = "badkamerschets.catalog.v1";
@@ -61,12 +62,18 @@ export class LocalStorageCatalogRepository implements CatalogRepository {
   async list(): Promise<CatalogItem[]> {
     const stored = read<CatalogItem[]>(CATALOG_KEY);
     const imports = read<string[]>(IMPORTS_KEY) ?? [];
-    const items = stored ?? SAMPLE_CATALOG;
-    if (imports.includes(MAY_IMPORT_SET)) return items;
-    const merged = mergeMayCatalog(items);
-    write(CATALOG_KEY, merged);
-    write(IMPORTS_KEY, [...imports, MAY_IMPORT_SET]);
-    return merged;
+    let items = stored ?? SAMPLE_CATALOG;
+    // Bundled catalogues are added once; deleted items do not come back.
+    const sets: [string, (i: CatalogItem[]) => CatalogItem[]][] = [
+      [MAY_IMPORT_SET, mergeMayCatalog],
+      [XXL_IMPORT_SET, mergeXxlCatalog],
+    ];
+    const missing = sets.filter(([id]) => !imports.includes(id));
+    if (missing.length === 0) return items;
+    for (const [, merge] of missing) items = merge(items);
+    write(CATALOG_KEY, items);
+    write(IMPORTS_KEY, [...imports, ...missing.map(([id]) => id)]);
+    return items;
   }
 
   async saveAll(items: CatalogItem[]): Promise<void> {

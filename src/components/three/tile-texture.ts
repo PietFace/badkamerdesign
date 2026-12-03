@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { tilePreset, tileSize } from "@/domain/finishes";
 import type { TileFinish } from "@/domain/types";
+import { assetUrl } from "@/lib/asset-url";
 
 /** Small deterministic random generator so a finish always looks the same. */
 function seeded(seed: number) {
@@ -29,6 +30,7 @@ export interface TileTexture {
  * so `repeat` maps one patch onto its real size.
  */
 export function makeTileTexture(finish: TileFinish): TileTexture {
+  if (finish.item) return makeImageTileTexture(finish);
   const preset = tilePreset(finish.presetId);
   const size = tileSize(finish.tileSize);
   const patchW = size.w * 2;
@@ -101,4 +103,78 @@ export function makeTileTexture(finish: TileFinish): TileTexture {
   texture.repeat.set(1 / patchW, 1 / patchH);
   texture.anisotropy = 8;
   return { texture, roughness: preset.roughness };
+}
+
+
+/**
+ * Catalogue tile: a 2 × 2 patch (or a brick-laid patch for long strips) drawn
+ * from the tile's photo, with grout lines and small per-tile variation.
+ * The canvas is filled when the image has loaded; until then it shows grout
+ * and the finish colour.
+ */
+function makeImageTileTexture(finish: TileFinish): TileTexture {
+  const item = finish.item!;
+  const w = Math.max(1, item.w);
+  const h = Math.max(1, item.h);
+  const brick = w / h >= 3;
+  const cols = brick ? 2 : 2;
+  const rows = brick ? 4 : 2;
+  const patchW = w * cols;
+  const patchH = h * rows;
+  const pxPerCm = Math.min(12, 2048 / Math.max(patchW, patchH));
+  const cw = Math.max(8, Math.round(patchW * pxPerCm));
+  const ch = Math.max(8, Math.round(patchH * pxPerCm));
+  const canvas = document.createElement("canvas");
+  canvas.width = cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext("2d")!;
+  const tw = cw / cols;
+  const th = ch / rows;
+  const grout = Math.max(1.5, 0.25 * pxPerCm);
+  ctx.fillStyle = "#cfcac2";
+  ctx.fillRect(0, 0, cw, ch);
+  ctx.fillStyle = finish.color;
+  for (let r = 0; r < rows; r++)
+    for (let c = -1; c <= cols; c++) {
+      const shift = brick && r % 2 === 1 ? tw / 2 : 0;
+      ctx.fillRect(c * tw + shift + grout / 2, r * th + grout / 2, tw - grout, th - grout);
+    }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(1 / patchW, 1 / patchH);
+  texture.anisotropy = 8;
+
+  if (item.textuur) {
+    const img = new Image();
+    img.onload = () => {
+      const rnd = seeded(item.id.length * 7919 + Math.round(w * 31 + h));
+      // Rotate the photo when it is portrait and the tile is landscape (or the reverse).
+      const rotate = img.width >= img.height !== w >= h;
+      for (let r = 0; r < rows; r++) {
+        const shift = brick && r % 2 === 1 ? tw / 2 : 0;
+        for (let c = -1; c <= cols; c++) {
+          const x = c * tw + shift;
+          const y = r * th;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(x + grout / 2, y + grout / 2, tw - grout, th - grout);
+          ctx.clip();
+          ctx.translate(x + tw / 2, y + th / 2);
+          if (rotate) ctx.rotate(Math.PI / 2);
+          // Flip some tiles so repeats are less obvious.
+          ctx.scale(rnd() > 0.5 ? -1 : 1, rnd() > 0.5 ? -1 : 1);
+          const dw = rotate ? th : tw;
+          const dh = rotate ? tw : th;
+          ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+          ctx.restore();
+        }
+      }
+      texture.needsUpdate = true;
+    };
+    img.src = assetUrl(item.textuur);
+  }
+  return { texture, roughness: item.glans ? 0.12 : 0.6 };
 }

@@ -30,6 +30,8 @@ import { useEditorStore } from "@/store/editor-store";
 import { NumberField, Section, Segmented, SelectField, TextField } from "./fields";
 import { cn } from "@/lib/utils";
 import { AttachedFittingPanel, GlobalTapColour, LooseFittingsPanel } from "./FittingPicker";
+import { CatalogLinkPicker, TilePicker } from "./CatalogPickers";
+import { tileRef } from "@/domain/xxl-catalog";
 
 const useApply = () => useEditorStore((s) => s.apply);
 
@@ -50,7 +52,9 @@ export function ProductPanel({
   const select = useEditorStore((s) => s.select);
   const def = productType(product.typeId);
   if (!def) return null;
-  const options = catalog.filter((c) => c.kind !== "kraan" && c.typeId === product.typeId);
+  const options = catalog.filter(
+    (c) => (c.kind ?? "product") === "product" && c.typeId === product.typeId,
+  );
   const linked = options.find((c) => c.id === product.catalogItemId);
   const resize = (patch: Parameters<typeof resizeProduct>[2], key: string) =>
     apply((d) => resizeProduct(d, product.id, patch), { coalesce: `${product.id}-${key}` });
@@ -108,48 +112,25 @@ export function ProductPanel({
       </Section>
 
       <Section title="Catalogus">
-        <SelectField
-          label="Gekoppeld product"
-          value={linked?.id ?? ""}
-          options={[
-            { value: "", label: "— Niet gekoppeld —" },
-            ...options.map((c) => ({ value: c.id, label: `${c.naam} · ${formatEuro(c.prijs)}` })),
-          ]}
-          onChange={(id) => {
-            const item = options.find((c) => c.id === id);
+        <CatalogLinkPicker
+          options={options}
+          linked={linked}
+          onPick={(item) =>
             apply((d) => {
-              const next = updateProduct(d, product.id, { catalogItemId: item ? item.id : null });
-              return item ? resizeProduct(next, product.id, sizeFromCatalog(def, item)) : next;
-            });
-          }}
+              const next = updateProduct(d, product.id, { catalogItemId: item.id });
+              return resizeProduct(next, product.id, sizeFromCatalog(def, item));
+            })
+          }
+          onClear={() => apply((d) => updateProduct(d, product.id, { catalogItemId: null }))}
         />
-        {linked ? (
-          <div className="flex items-center justify-between gap-2 text-sm">
-            <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-              <Link2 className="size-4 shrink-0" />
-              <span className="truncate">Afmetingen uit catalogus</span>
-            </span>
-            {linked.url && (
-              <a
-                href={linked.url}
-                target="_blank"
-                rel="noreferrer"
-                className="flex shrink-0 items-center gap-1 font-semibold text-primary hover:underline"
-              >
-                Link <ExternalLink className="size-3.5" />
-              </a>
-            )}
-          </div>
-        ) : (
-          options.length === 0 && (
-            <p className="text-xs text-muted-foreground">
-              Nog geen producten van dit type in de{" "}
-              <Link to="/catalogus" className="font-semibold text-primary hover:underline">
-                catalogus
-              </Link>
-              .
-            </p>
-          )
+        {options.length === 0 && (
+          <p className="text-xs text-muted-foreground">
+            Voeg producten van dit type toe in de{" "}
+            <Link to="/catalogus" className="font-semibold text-primary hover:underline">
+              catalogus
+            </Link>
+            .
+          </p>
         )}
       </Section>
 
@@ -408,24 +389,41 @@ function TileEditor({
   title,
   finish,
   onChange,
+  tiles,
+  onPickTile,
   children,
 }: {
   title: string;
   finish: TileFinish;
   onChange(f: TileFinish): void;
+  tiles: CatalogItem[];
+  onPickTile(item: CatalogItem): void;
   children?: React.ReactNode;
 }) {
   return (
     <Section title={title}>
+      <TilePicker
+        title={title}
+        tiles={tiles}
+        current={finish.item}
+        onPick={onPickTile}
+        onClear={() => onChange({ ...finish, item: null })}
+      />
+      {!finish.item && (
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          Of een eigen kleur
+        </p>
+      )}
       <div role="group" aria-label={`${title} kleur`} className="grid grid-cols-3 gap-1.5">
         {TILE_PRESETS.map((p) => {
-          const active = finish.presetId === p.id && finish.color.toLowerCase() === p.color;
+          const active =
+            !finish.item && finish.presetId === p.id && finish.color.toLowerCase() === p.color;
           return (
             <button
               key={p.id}
               type="button"
               aria-pressed={active}
-              onClick={() => onChange({ ...finish, presetId: p.id, color: p.color })}
+              onClick={() => onChange({ ...finish, presetId: p.id, color: p.color, item: null })}
               className={cn(
                 "flex min-h-16 flex-col items-center justify-center gap-1 rounded-md border p-1.5 text-center hover:bg-accent",
                 active ? "border-primary ring-1 ring-primary" : "border-border bg-card",
@@ -447,16 +445,18 @@ function TileEditor({
         <input
           type="color"
           value={finish.color}
-          onChange={(e) => onChange({ ...finish, color: e.target.value })}
+          onChange={(e) => onChange({ ...finish, color: e.target.value, item: null })}
           className="h-7 w-12 cursor-pointer rounded border border-border bg-transparent"
         />
       </label>
-      <SelectField
-        label="Tegelformaat"
-        value={finish.tileSize}
-        options={TILE_SIZES.map((s) => ({ value: s.id, label: s.label }))}
-        onChange={(tileSize) => onChange({ ...finish, tileSize })}
-      />
+      {!finish.item && (
+        <SelectField
+          label="Tegelformaat"
+          value={finish.tileSize}
+          options={TILE_SIZES.map((s) => ({ value: s.id, label: s.label }))}
+          onChange={(tileSize) => onChange({ ...finish, tileSize, item: null })}
+        />
+      )}
       {children}
     </Section>
   );
@@ -465,6 +465,25 @@ function TileEditor({
 export function FinishPanel({ design, catalog }: { design: Design; catalog: CatalogItem[] }) {
   const apply = useApply();
   const f = design.finishes;
+  const tiles = catalog.filter((c) => c.kind === "tegel");
+  /** A catalogue tile also sets the tile price per m² in the price indication. */
+  const pickTile = (where: "floor" | "wall", item: CatalogItem) =>
+    apply((d) => ({
+      ...d,
+      finishes: {
+        ...d.finishes,
+        [where]: {
+          ...d.finishes[where],
+          item: tileRef(item),
+          ...(item.tegelKleur ? { color: item.tegelKleur } : {}),
+        },
+      },
+      pricing: {
+        ...d.pricing,
+        includeTiles: true,
+        ...(where === "floor" ? { floorTilePrice: item.prijs } : { wallTilePrice: item.prijs }),
+      },
+    }));
   const set = (patch: Partial<Design["finishes"]>, key?: string) =>
     apply(
       (d) => ({ ...d, finishes: { ...d.finishes, ...patch } }),
@@ -476,8 +495,16 @@ export function FinishPanel({ design, catalog }: { design: Design; catalog: Cata
         title="Vloertegel"
         finish={f.floor}
         onChange={(floor) => set({ floor }, "fin-floor")}
+        tiles={tiles}
+        onPickTile={(item) => pickTile("floor", item)}
       />
-      <TileEditor title="Wandtegel" finish={f.wall} onChange={(wall) => set({ wall }, "fin-wall")}>
+      <TileEditor
+        title="Wandtegel"
+        finish={f.wall}
+        onChange={(wall) => set({ wall }, "fin-wall")}
+        tiles={tiles}
+        onPickTile={(item) => pickTile("wall", item)}
+      >
         <Segmented
           label="Tegelhoogte"
           value={f.wallTileHeight}

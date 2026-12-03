@@ -106,7 +106,17 @@ function CataloguePage() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState("product");
-  const products = items.filter((i) => i.kind !== "kraan");
+  const [search, setSearch] = useState("");
+  const kindOf = (i: CatalogItem) => i.kind ?? "product";
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  const inTab = items.filter((i) => kindOf(i) === tab);
+  const products = inTab.filter((i) => {
+    const hay = `${i.naam} ${i.merk} ${i.groep ?? ""}`.toLowerCase();
+    return words.every((w) =>
+      /^\d+$/.test(w) ? new RegExp(`(^|\\D)${w}(\\D|$)`).test(hay) : hay.includes(w),
+    );
+  });
+  const PAGE = 250;
 
   const submit = () => {
     if (!draft || !draft.naam.trim()) return;
@@ -205,6 +215,12 @@ function CataloguePage() {
             <TabsTrigger value="kraan" className="h-10 px-5">
               Kranen
             </TabsTrigger>
+            <TabsTrigger value="tegel" className="h-10 px-5">
+              Tegels
+            </TabsTrigger>
+            <TabsTrigger value="toebehoren" className="h-10 px-5">
+              Toebehoren
+            </TabsTrigger>
           </TabsList>
         </Tabs>
         {tab === "kraan" ? (
@@ -215,7 +231,19 @@ function CataloguePage() {
           />
         ) : (
           <>
-            <div className="mt-6 overflow-x-auto rounded-xl border border-border bg-card">
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <input
+                aria-label="Zoek in catalogus"
+                placeholder="Zoeken, bijv. 'kurve 120 ruby' of 'paleo beige'"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-11 w-full max-w-md rounded-md border border-input bg-card px-3 text-base"
+              />
+              <span className="text-sm text-muted-foreground">
+                {products.length} van {inTab.length}
+              </span>
+            </div>
+            <div className="mt-3 overflow-x-auto rounded-xl border border-border bg-card">
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="border-b border-border text-xs uppercase tracking-wider text-muted-foreground">
                   <tr>
@@ -228,7 +256,7 @@ function CataloguePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {products.map((item) => (
+                  {products.slice(0, PAGE).map((item) => (
                     <tr key={item.id}>
                       <td className="px-4 py-3">
                         <p className="font-semibold text-foreground">{item.naam}</p>
@@ -253,13 +281,20 @@ function CataloguePage() {
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-foreground">{typeLabel(item.typeId)}</td>
+                      <td className="px-4 py-3 text-foreground">
+                        {item.kind === "tegel" ? "Tegel" : item.kind === "toebehoren" ? item.groep ?? "Toebehoren" : typeLabel(item.typeId)}
+                      </td>
                       <td className="px-4 py-3 text-foreground">{item.merk}</td>
                       <td className="px-4 py-3 tabular-nums text-foreground">
-                        {item.breedte} × {item.diepte} × {item.hoogte}
+                        {item.kind === "tegel"
+                          ? `${item.breedte} × ${item.hoogte}`
+                          : item.kind === "toebehoren"
+                            ? "–"
+                            : `${item.breedte} × ${item.diepte} × ${item.hoogte}`}
                       </td>
                       <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">
                         {formatEuro(item.prijs)}
+                        {item.eenheid === "m2" ? "/m²" : ""}
                       </td>
                       <td className="px-2 py-2">
                         <div className="flex justify-end gap-1">
@@ -283,6 +318,13 @@ function CataloguePage() {
                       </td>
                     </tr>
                   ))}
+                  {products.length > PAGE && (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-4 text-center text-sm text-muted-foreground">
+                        Nog {products.length - PAGE} producten… zoek om de lijst te verkleinen.
+                      </td>
+                    </tr>
+                  )}
                   {loaded && products.length === 0 && (
                     <tr>
                       <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
