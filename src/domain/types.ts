@@ -55,10 +55,22 @@ export interface ProductLook {
   sink: string | null;
   ronding: "links" | "rechts" | "beide" | null;
   wasbak: "dubbel" | "links" | "midden" | "rechts" | null;
-  /** Furniture series with its own 3D shape (fluted front, solid-surface top). */
-  serie?: "kurve" | null;
+  /** Series with its own 3D shape. */
+  serie?: "kurve" | "arancia" | "regn" | "alvoro-pure" | "clou" | "elara" | null;
   /** Tap holes in the top; 0 = tap on the wall. */
   kraangaten?: number | null;
+  /** Metal or lacquer finish (niche, radiator, shower profile). */
+  afwerking?: string | null;
+  /** Shower glass: helder, rookglas, matglas (half) or raster (black grid). */
+  glas?: "helder" | "rookglas" | "matglas" | "raster" | null;
+  /** Shower profile all around the glass. */
+  rondom?: boolean;
+  /** Width of a fixed shower glass panel (cm). */
+  paneel?: number | null;
+  /** Grid pattern on raster glass. */
+  raster?: "lijn" | "vierkant" | null;
+  /** Kurve basin model (cloud, big, stor, grunne, leaf). */
+  wastafel?: string | null;
 }
 
 export type TileSizeId = "30x60" | "60x60" | "60x120" | "metro";

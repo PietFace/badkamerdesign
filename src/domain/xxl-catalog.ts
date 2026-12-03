@@ -31,7 +31,7 @@ export function syncXxlCatalog(
 }
 
 /** Bump when src/data/badkamerxxl-catalog.json changes, so stored catalogues are synced. */
-export const XXL_DATA_VERSION = "2026-12-03b";
+export const XXL_DATA_VERSION = "2026-12-03c";
 
 /** Adds missing bundled items and refreshes bundled fields of existing ones (no duplicates). */
 export function mergeXxlCatalog(items: CatalogItem[]): CatalogItem[] {
@@ -55,6 +55,8 @@ export function tileRef(item: CatalogItem): TileItemRef {
 /** Price per m² with the box price, for labels. */
 export function tilePriceLabel(item: CatalogItem, euro: (n: number) => string): string {
   const box =
-    item.doosPrijs && item.doosM2 ? ` · doos ${euro(item.doosPrijs)} (${String(item.doosM2).replace(".", ",")} m²)` : "";
+    item.doosPrijs && item.doosM2
+      ? ` · doos ${euro(item.doosPrijs)} (${String(item.doosM2).replace(".", ",")} m²)`
+      : "";
   return `${euro(item.prijs)}/m²${box}`;
 }

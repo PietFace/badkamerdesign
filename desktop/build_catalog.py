@@ -74,7 +74,8 @@ def placeable(group, name):
     d = dims(name)
     if group == "Mondiaz Kurve badmeubel":
         if re.search(r"hoge kast|kolomkast", name, re.I):
-            return ("hoge-kast", d[0] if d else 0, d[1] if d and len(d) > 1 else 0, 0)
+            h = re.search(r"(\d+)\s?cm", name)
+            return ("hoge-kast", 40, 36, float(h.group(1)) if h else 160)
         w = re.search(r"(\d+)\s?cm", name)
         return ("wastafelmeubel", float(w.group(1)) if w else 0, 45, 50)
     if group == "Basic Line Arancia spiegel" and d:
@@ -87,7 +88,10 @@ def placeable(group, name):
     if group == "Clou InBe 4 wandtoilet":
         return ("hangtoilet", 36, 54, 0)
     if group == "Wiesbaden Elara radiator" and d:
-        return ("designradiator", min(d[0], d[1]), 8, max(d[0], d[1]))
+        a, b = sorted(d[:2])
+        if b > 300:  # 1185x450 is in mm
+            a, b = a / 10, b / 10
+        return ("designradiator", a, 8, b)
     return None
 
 for p in json.load(open(data / "factuur-producten.json")):

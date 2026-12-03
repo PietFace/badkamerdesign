@@ -128,19 +128,46 @@ export const WALL_LABELS: Record<WallId, string> = {
 export function wallFrame(room: Room, wall: WallId): WallFrame {
   switch (wall) {
     case "top":
-      return { wall, origin: { x: 0, y: 0 }, dir: { x: 1, y: 0 }, inward: { x: 0, y: 1 }, length: room.length };
+      return {
+        wall,
+        origin: { x: 0, y: 0 },
+        dir: { x: 1, y: 0 },
+        inward: { x: 0, y: 1 },
+        length: room.length,
+      };
     case "bottom":
-      return { wall, origin: { x: 0, y: room.width }, dir: { x: 1, y: 0 }, inward: { x: 0, y: -1 }, length: room.length };
+      return {
+        wall,
+        origin: { x: 0, y: room.width },
+        dir: { x: 1, y: 0 },
+        inward: { x: 0, y: -1 },
+        length: room.length,
+      };
     case "left":
-      return { wall, origin: { x: 0, y: 0 }, dir: { x: 0, y: 1 }, inward: { x: 1, y: 0 }, length: room.width };
+      return {
+        wall,
+        origin: { x: 0, y: 0 },
+        dir: { x: 0, y: 1 },
+        inward: { x: 1, y: 0 },
+        length: room.width,
+      };
     case "right":
-      return { wall, origin: { x: room.length, y: 0 }, dir: { x: 0, y: 1 }, inward: { x: -1, y: 0 }, length: room.width };
+      return {
+        wall,
+        origin: { x: room.length, y: 0 },
+        dir: { x: 0, y: 1 },
+        inward: { x: -1, y: 0 },
+        length: room.width,
+      };
   }
 }
 
 /** Point at distance t along the wall and n into the room (negative n = into the wall). */
 export function wallPoint(f: WallFrame, t: number, n = 0): Point {
-  return { x: f.origin.x + f.dir.x * t + f.inward.x * n, y: f.origin.y + f.dir.y * t + f.inward.y * n };
+  return {
+    x: f.origin.x + f.dir.x * t + f.inward.x * n,
+    y: f.origin.y + f.dir.y * t + f.inward.y * n,
+  };
 }
 
 /** Keeps an opening inside its wall and under the ceiling. */
@@ -179,7 +206,12 @@ export function doorSwing(o: Opening, room: Room): DoorSwing | null {
   const far = wallPoint(f, tClosed, n);
   const x = Math.min(hinge.x, far.x);
   const y = Math.min(hinge.y, far.y);
-  return { hinge, closed, open, rect: { x, y, w: Math.abs(far.x - hinge.x), h: Math.abs(far.y - hinge.y) } };
+  return {
+    hinge,
+    closed,
+    open,
+    rect: { x, y, w: Math.abs(far.x - hinge.x), h: Math.abs(far.y - hinge.y) },
+  };
 }
 
 /* -------------------------------------------------------------- conflicts */
@@ -290,7 +322,11 @@ export function wallCells(
       const tm = (t0 + t1) / 2;
       const ym = (y0 + y1) / 2;
       const open = openings.some(
-        (o) => tm > o.offset && tm < o.offset + o.width && ym > o.sillHeight && ym < o.sillHeight + o.height,
+        (o) =>
+          tm > o.offset &&
+          tm < o.offset + o.width &&
+          ym > o.sillHeight &&
+          ym < o.sillHeight + o.height,
       );
       if (!open) cells.push({ t0, t1, y0, y1, tiled: ym < tileHeight });
     }

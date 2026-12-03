@@ -1,7 +1,7 @@
 {
   "name": "badkamerschets",
   "productName": "BadkamerSchets",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "description": "Snel een badkamer schetsen: plattegrond, 3D en prijsindicatie",
   "author": "Frank Pietersma",
   "private": true,

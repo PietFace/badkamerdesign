@@ -1,6 +1,5 @@
-import { useEffect, useMemo } from "react";
-import * as THREE from "three";
 import type { PlacedProduct } from "@/domain/types";
+import { Body, useColour, useFlutedMaterial } from "../look3d";
 import { Box, RBox, Tap } from "../shared3d";
 import type { ProductTypeDef, Render3DProps } from "../types";
 
@@ -36,62 +35,35 @@ function outline(w: number, d: number, left: boolean, right: boolean) {
   ].join(" ");
 }
 
-function useColour(colour: string | null | undefined, fallback: THREE.Material, roughness = 0.55) {
-  const mat = useMemo(
-    () => (colour ? new THREE.MeshStandardMaterial({ color: colour, roughness }) : null),
-    [colour, roughness],
-  );
-  useEffect(() => () => mat?.dispose(), [mat]);
-  return mat ?? fallback;
-}
-
-/** Vertical flutes (Kurve front), tinted with the front colour; repeats every 2.4 cm. */
-function useFlutedMaterial(colour: string, w: number) {
-  const tex = useMemo(() => {
-    const c = document.createElement("canvas");
-    c.width = 64;
-    c.height = 8;
-    const g = c.getContext("2d")!;
-    g.fillStyle = colour;
-    g.fillRect(0, 0, 64, 8);
-    const grad = g.createLinearGradient(0, 0, 64, 0);
-    grad.addColorStop(0, "rgba(0,0,0,0.38)");
-    grad.addColorStop(0.18, "rgba(255,255,255,0.10)");
-    grad.addColorStop(0.5, "rgba(255,255,255,0.16)");
-    grad.addColorStop(0.82, "rgba(0,0,0,0.05)");
-    grad.addColorStop(1, "rgba(0,0,0,0.38)");
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 64, 8);
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.wrapS = THREE.RepeatWrapping;
-    t.wrapT = THREE.RepeatWrapping;
-    return t;
-  }, [colour]);
-  useEffect(() => {
-    tex.repeat.set(Math.max(1, Math.round(w / 2.4)), 1);
-    tex.needsUpdate = true;
-  }, [tex, w]);
-  const mat = useMemo(() => new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75 }), [tex]);
-  useEffect(
-    () => () => {
-      mat.dispose();
-      tex.dispose();
-    },
-    [mat, tex],
-  );
-  return mat;
+/** Basin openings of a Kurve top, by basin model and position. */
+function kurveBasins(w: number, product: PlacedProduct) {
+  const model = product.look?.wastafel ?? "cloud";
+  const pos = product.look?.wasbak ?? (product.variant === "dubbel" ? "dubbel" : "midden");
+  const dubbel = pos === "dubbel" || pos?.startsWith("dubbel");
+  const single = model.startsWith("big large")
+    ? w - 24
+    : model.startsWith("big medium")
+      ? 90
+      : model.startsWith("big")
+        ? 60
+        : model.startsWith("grunne")
+          ? 70
+          : 48;
+  const radius = model.startsWith("leaf") || model.startsWith("cloud") ? 6 : 2.5;
+  if (dubbel) {
+    const bw = Math.min(single, w / 2 - 14);
+    return [
+      { cx: -w / 4, bw, radius },
+      { cx: w / 4, bw, radius },
+    ];
+  }
+  const bw = Math.min(single, w - 14);
+  const side = w / 2 - bw / 2 - 9;
+  return [{ cx: pos === "links" ? -side : pos === "rechts" ? side : 0, bw, radius }];
 }
 
 /** Mondiaz Kurve: one fluted handleless front, thin solid-surface top with a deep integrated basin. */
-function KurveShape({
-  w,
-  d,
-  h,
-  product,
-  mats,
-  hideDefaultTap,
-}: Render3DProps) {
+function KurveShape({ w, d, h, product, mats, hideDefaultTap }: Render3DProps) {
   const look = product.look!;
   const { left, right } = rounding(product);
   const front = useFlutedMaterial(look.front ?? "#b98c5c", w);
@@ -112,12 +84,12 @@ function KurveShape({
         material={front}
       />
       <Body w={w} h={slab} d={d} y={h - slab / 2} z={0} left={left} right={right} material={top} />
-      {basins(w, product).map((b) => (
+      {kurveBasins(w, product).map((b) => (
         <group key={b.cx}>
           <RBox
             size={[b.bw, 0.8, d - 13]}
             position={[b.cx, h + 0.05, 2]}
-            radius={0.35}
+            radius={Math.min(b.radius, 0.39)}
             material={mats.inset}
             shadow={false}
           />
@@ -132,53 +104,6 @@ function KurveShape({
             ))}
         </group>
       ))}
-    </group>
-  );
-}
-
-/** Cabinet-like block whose ends can be half-round (as seen from above). */
-function Body({
-  w,
-  h,
-  d,
-  y,
-  z,
-  left,
-  right,
-  material,
-}: {
-  w: number;
-  h: number;
-  d: number;
-  y: number;
-  z: number;
-  left: boolean;
-  right: boolean;
-  material: THREE.Material;
-}) {
-  const r = Math.min(d / 2, w / 4);
-  const x0 = -w / 2 + (left ? r : 0);
-  const x1 = w / 2 - (right ? r : 0);
-  const cyl = (x: number, start: number) => (
-    <mesh
-      position={[x, y, z]}
-      scale={[1, 1, d / 2 / r]}
-      material={material}
-      castShadow
-      receiveShadow
-    >
-      <cylinderGeometry args={[r, r, h, 32, 1, false, start, Math.PI]} />
-    </mesh>
-  );
-  return (
-    <group>
-      {left || right ? (
-        <Box size={[x1 - x0, h, d]} position={[(x0 + x1) / 2, y, z]} material={material} />
-      ) : (
-        <RBox size={[w, h, d]} position={[0, y, z]} radius={0.8} material={material} />
-      )}
-      {left && cyl(x0, Math.PI)}
-      {right && cyl(x1, 0)}
     </group>
   );
 }
@@ -219,12 +144,14 @@ const def: ProductTypeDef = {
             }
           />
         )}
-        {basins(w, product).map((b) => (
-          <g key={b.cx}>
-            <rect x={b.cx - b.bw / 2} y={-d / 2 + 11} width={b.bw} height={d - 17} rx={5} />
-            <circle cx={b.cx} cy={-d / 2 + 6} r={1.8} />
-          </g>
-        ))}
+        {(product.look?.serie === "kurve" ? kurveBasins(w, product) : basins(w, product)).map(
+          (b) => (
+            <g key={b.cx}>
+              <rect x={b.cx - b.bw / 2} y={-d / 2 + 11} width={b.bw} height={d - 17} rx={5} />
+              <circle cx={b.cx} cy={-d / 2 + 6} r={1.8} />
+            </g>
+          ),
+        )}
       </g>
     );
   },
@@ -234,14 +161,7 @@ const def: ProductTypeDef = {
   },
 };
 
-function DefaultShape({
-  w,
-  d,
-  h,
-  product,
-  mats,
-  hideDefaultTap,
-}: Render3DProps) {
+function DefaultShape({ w, d, h, product, mats, hideDefaultTap }: Render3DProps) {
   const cabinet = h - 6;
   const { left, right } = rounding(product);
   const front = useColour(product.look?.front, mats.meubel, 0.6);

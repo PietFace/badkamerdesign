@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import type { CatalogItem, Finishes, PlacedProduct } from "@/domain/types";
 import { fittingModel } from "@/domain/may-catalog";
-import { Box, Cyl, Tap } from "@/products/shared3d";
+import { Box, Cyl, RBox, Tap } from "@/products/shared3d";
 import { createSceneMaterials, disposeMaterials } from "./materials";
 
 /** Fitting shapes use the same centimetres and local back wall as their host product. */
@@ -50,6 +50,7 @@ export function FittingMesh({
     [],
   );
   useEffect(() => () => curvedGeometry.dispose(), [curvedGeometry]);
+  const style = item.serie === "Forma" ? "forma" : item.serie === "Stilo" ? "stilo" : undefined;
   if (basin) {
     const wall = name.includes("inbouw") || name.includes("wandfontein");
     const tall =
@@ -77,7 +78,17 @@ export function FittingMesh({
                 material={material}
               />
               <Cyl radius={1.1} height={3} position={[0, -1.5, 18]} material={material} />
-              <Box size={[4, 4, 2]} position={[9, 0, 0]} material={material} />
+              {style === "forma" ? (
+                <RBox size={[6, 6, 1]} position={[9, 0, 0]} radius={0.4} material={material} />
+              ) : (
+                <Cyl
+                  radius={3}
+                  height={1}
+                  position={[9, 0, 0]}
+                  rotation={[Math.PI / 2, 0, 0]}
+                  material={material}
+                />
+              )}
               <Box size={[1, 1, 6]} position={[9, 1, 3]} material={material} />
             </group>
           ) : name.includes("draaibare") ? (
@@ -98,6 +109,7 @@ export function FittingMesh({
               mats={mats}
               height={tall ? 28 : small ? 11 : 14}
               reach={small ? 9 : 12}
+              style={style}
             />
           ),
         )}
@@ -115,11 +127,54 @@ export function FittingMesh({
   const headZ = z + (ceiling ? Math.min(product.depth / 2, 40) : builtIn ? 40 : 33);
   return (
     <group>
-      <Box
-        size={builtIn ? [12, 18, 2] : [28, 5, 5]}
-        position={[0, thermostatY, z]}
-        material={material}
-      />
+      {builtIn ? (
+        style === "forma" ? (
+          <RBox
+            size={[12, 18, 1.5]}
+            position={[0, thermostatY, z]}
+            radius={0.5}
+            material={material}
+          />
+        ) : (
+          <Cyl
+            radius={7}
+            height={1.5}
+            position={[0, thermostatY, z]}
+            rotation={[Math.PI / 2, 0, 0]}
+            material={material}
+          />
+        )
+      ) : (
+        <group position={[0, thermostatY, z + 3]}>
+          <Cyl
+            radius={2.6}
+            height={24}
+            position={[0, 0, 0]}
+            rotation={[0, 0, Math.PI / 2]}
+            material={material}
+          />
+          {[-1, 1].map((s) => (
+            <Cyl
+              key={s}
+              radius={3.2}
+              height={3.5}
+              position={[s * 13.5, 0, 0]}
+              rotation={[0, 0, Math.PI / 2]}
+              material={material}
+            />
+          ))}
+          {[-1, 1].map((s) => (
+            <Cyl
+              key={`w${s}`}
+              radius={1}
+              height={4}
+              position={[s * 8, 0, -2.5]}
+              rotation={[Math.PI / 2, 0, 0]}
+              material={material}
+            />
+          ))}
+        </group>
+      )}
       {builtIn && (
         <>
           <Cyl

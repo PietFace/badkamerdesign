@@ -123,7 +123,12 @@ export function ProductPanel({
                 look: lookFromItem(item),
                 variant: variantFromItem(item, product.variant),
               });
-              return resizeProduct(next, product.id, sizeFromCatalog(def, item));
+              // A shower glass panel is part of a larger shower area: keep the area, at least as wide as the glass.
+              const size =
+                product.typeId === "inloopdouche"
+                  ? { width: Math.max(product.width, sizeFromCatalog(def, item).width) }
+                  : sizeFromCatalog(def, item);
+              return resizeProduct(next, product.id, size);
             })
           }
           onClear={() =>

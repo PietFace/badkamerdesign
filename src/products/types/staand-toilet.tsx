@@ -18,9 +18,24 @@ const def: ProductTypeDef = {
   ),
   Render3D: ({ w, d, h, mats }) => (
     <group>
-      <RBox size={[w, h - 42, 18]} position={[0, 42 + (h - 42) / 2, -d / 2 + 9]} radius={3} material={mats.sanitair} />
-      <RBox size={[w * 0.9, 40, d - 14]} position={[0, 20, 7]} radius={8} material={mats.sanitair} />
-      <RBox size={[w * 0.9 - 2, 2.5, d - 20]} position={[0, 41.2, 9]} radius={1} material={mats.sanitair} />
+      <RBox
+        size={[w, h - 42, 18]}
+        position={[0, 42 + (h - 42) / 2, -d / 2 + 9]}
+        radius={3}
+        material={mats.sanitair}
+      />
+      <RBox
+        size={[w * 0.9, 40, d - 14]}
+        position={[0, 20, 7]}
+        radius={8}
+        material={mats.sanitair}
+      />
+      <RBox
+        size={[w * 0.9 - 2, 2.5, d - 20]}
+        position={[0, 41.2, 9]}
+        radius={1}
+        material={mats.sanitair}
+      />
       <Cyl radius={2.5} height={1} position={[0, h + 0.4, -d / 2 + 9]} material={mats.kraan} />
     </group>
   ),
