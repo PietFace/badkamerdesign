@@ -3,6 +3,7 @@
 // `bun run build:desktop`. Designs and the catalogue live in the window's
 // localStorage; the Bestand menu makes and restores JSON back-ups of it.
 const { app, BrowserWindow, Menu, dialog, shell } = require("electron");
+const { autoUpdater } = require("electron-updater");
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -83,6 +84,66 @@ async function restoreBackup() {
   win.reload();
 }
 
+// ---------------------------------------------------------------- updates
+// New versions are published as GitHub releases of PietFace/badkamerdesign.
+// The app downloads them in the background and asks to restart; designs are
+// kept because they live in the user's app data, not in the program folder.
+let manualCheck = false;
+let updateTimer = null;
+
+function setupUpdates() {
+  if (!app.isPackaged) return;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on("update-downloaded", async (info) => {
+    const { response } = await dialog.showMessageBox(win, {
+      type: "info",
+      buttons: ["Nu herstarten", "Later"],
+      defaultId: 0,
+      cancelId: 1,
+      message: `Nieuwe versie ${info.version} van BadkamerSchets is klaar`,
+      detail: "Herstart om de nieuwe versie te gebruiken. Kies je 'Later', dan wordt hij geïnstalleerd zodra je het programma afsluit.",
+    });
+    if (response === 0) autoUpdater.quitAndInstall();
+  });
+  autoUpdater.on("update-not-available", () => {
+    if (manualCheck)
+      void dialog.showMessageBox(win, { type: "info", message: `Je gebruikt de nieuwste versie (${app.getVersion()}).` });
+    manualCheck = false;
+  });
+  autoUpdater.on("update-available", (info) => {
+    if (manualCheck)
+      void dialog.showMessageBox(win, {
+        type: "info",
+        message: `Versie ${info.version} wordt gedownload`,
+        detail: "Je krijgt een melding zodra hij klaar is om te installeren.",
+      });
+    manualCheck = false;
+  });
+  autoUpdater.on("error", (err) => {
+    if (manualCheck)
+      void dialog.showMessageBox(win, {
+        type: "warning",
+        message: "Controleren op updates is niet gelukt",
+        detail: "Controleer de internetverbinding en probeer het later opnieuw.",
+      });
+    manualCheck = false;
+    console.error("update error", err);
+  });
+  const check = () => autoUpdater.checkForUpdates().catch(() => {});
+  setTimeout(check, 5000);
+  updateTimer = setInterval(check, 4 * 60 * 60 * 1000);
+}
+
+function checkForUpdatesNow() {
+  if (!app.isPackaged) {
+    void dialog.showMessageBox(win, { type: "info", message: "Updates werken alleen in de geïnstalleerde versie." });
+    return;
+  }
+  manualCheck = true;
+  autoUpdater.checkForUpdates().catch(() => {});
+}
+
 function buildMenu() {
   const template = [
     {
@@ -119,6 +180,8 @@ function buildMenu() {
     {
       label: "Help",
       submenu: [
+        { label: "Controleren op updates…", click: () => checkForUpdatesNow() },
+        { type: "separator" },
         {
           label: `Over BadkamerSchets ${app.getVersion()}`,
           click: () =>
@@ -146,6 +209,10 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     buildMenu();
     createWindow();
+    setupUpdates();
   });
-  app.on("window-all-closed", () => app.quit());
+  app.on("window-all-closed", () => {
+    if (updateTimer) clearInterval(updateTimer);
+    app.quit();
+  });
 }

@@ -34,21 +34,21 @@ jobs:
       - name: Install Electron tooling
         working-directory: desktop
         run: npm install --no-audit --no-fund
-      - name: Build installer
+      - name: Build installer and publish GitHub release (for auto-update)
         working-directory: desktop
-        run: npx electron-builder --win nsis --x64 --publish never
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if gh release view "v${VERSION}" -R "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "Release v${VERSION} exists: building without publishing (bump desktop/package.json version to release)."
+            npx electron-builder --win nsis --x64 --publish never
+          else
+            npx electron-builder --win nsis --x64 --publish always
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: BadkamerSchets-Setup
           path: desktop/dist/*.exe
           if-no-files-found: error
-      - name: Publish installer as GitHub release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          VERSION=$(node -p "require('./desktop/package.json').version")
-          TAG="desktop-v${VERSION}-build${{ github.run_number }}"
-          gh release create "$TAG" desktop/dist/*.exe --target "${{ github.sha }}" \
-            --title "BadkamerSchets ${VERSION} (build ${{ github.run_number }})" \
-            --notes "Windows-installer van BadkamerSchets. Download het .exe-bestand hieronder en voer het uit."
