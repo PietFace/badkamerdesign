@@ -14,6 +14,8 @@ describe("badmeubel uit catalogus", () => {
     expect(look.wasbak).toBe("rechts");
     expect(look.front).toBeTruthy();
     expect(look.sink).toBeTruthy();
+    expect(look.serie).toBe("kurve");
+    expect(look.kraangaten).toBe(0);
   });
   it("kiest dubbel bij een dubbele wastafel en houdt brede meubels breed", () => {
     const item = find("Kurve-Dlux badmeubel 200cm");

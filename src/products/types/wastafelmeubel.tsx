@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import type { PlacedProduct } from "@/domain/types";
 import { Box, RBox, Tap } from "../shared3d";
-import type { ProductTypeDef } from "../types";
+import type { ProductTypeDef, Render3DProps } from "../types";
 
 const basins = (w: number, product: PlacedProduct) => {
   const pos = product.look?.wasbak ?? (product.variant === "dubbel" ? "dubbel" : "midden");
@@ -43,6 +43,97 @@ function useColour(colour: string | null | undefined, fallback: THREE.Material, 
   );
   useEffect(() => () => mat?.dispose(), [mat]);
   return mat ?? fallback;
+}
+
+/** Vertical flutes (Kurve front), tinted with the front colour; repeats every 2.4 cm. */
+function useFlutedMaterial(colour: string, w: number) {
+  const tex = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 64;
+    c.height = 8;
+    const g = c.getContext("2d")!;
+    g.fillStyle = colour;
+    g.fillRect(0, 0, 64, 8);
+    const grad = g.createLinearGradient(0, 0, 64, 0);
+    grad.addColorStop(0, "rgba(0,0,0,0.38)");
+    grad.addColorStop(0.18, "rgba(255,255,255,0.10)");
+    grad.addColorStop(0.5, "rgba(255,255,255,0.16)");
+    grad.addColorStop(0.82, "rgba(0,0,0,0.05)");
+    grad.addColorStop(1, "rgba(0,0,0,0.38)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 8);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    return t;
+  }, [colour]);
+  useEffect(() => {
+    tex.repeat.set(Math.max(1, Math.round(w / 2.4)), 1);
+    tex.needsUpdate = true;
+  }, [tex, w]);
+  const mat = useMemo(() => new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75 }), [tex]);
+  useEffect(
+    () => () => {
+      mat.dispose();
+      tex.dispose();
+    },
+    [mat, tex],
+  );
+  return mat;
+}
+
+/** Mondiaz Kurve: one fluted handleless front, thin solid-surface top with a deep integrated basin. */
+function KurveShape({
+  w,
+  d,
+  h,
+  product,
+  mats,
+  hideDefaultTap,
+}: Render3DProps) {
+  const look = product.look!;
+  const { left, right } = rounding(product);
+  const front = useFlutedMaterial(look.front ?? "#b98c5c", w);
+  const top = useColour(look.sink, mats.sanitair, 0.4);
+  const slab = 5;
+  const cabinet = h - slab;
+  const gaten = look.kraangaten ?? 1;
+  return (
+    <group>
+      <Body
+        w={w - 1}
+        h={cabinet}
+        d={d - 2}
+        y={cabinet / 2}
+        z={-1}
+        left={left}
+        right={right}
+        material={front}
+      />
+      <Body w={w} h={slab} d={d} y={h - slab / 2} z={0} left={left} right={right} material={top} />
+      {basins(w, product).map((b) => (
+        <group key={b.cx}>
+          <RBox
+            size={[b.bw, 0.8, d - 13]}
+            position={[b.cx, h + 0.05, 2]}
+            radius={0.35}
+            material={mats.inset}
+            shadow={false}
+          />
+          {!hideDefaultTap &&
+            gaten > 0 &&
+            Array.from({ length: Math.min(gaten, 2) }, (_, i) => (
+              <Tap
+                key={i}
+                position={[gaten === 2 ? b.cx + (i === 0 ? -6 : 6) : b.cx, h, -d / 2 + 4.5]}
+                mats={mats}
+              />
+            ))}
+        </group>
+      ))}
+    </group>
+  );
 }
 
 /** Cabinet-like block whose ends can be half-round (as seen from above). */
@@ -137,53 +228,65 @@ const def: ProductTypeDef = {
       </g>
     );
   },
-  Render3D: ({ w, d, h, product, mats, hideDefaultTap }) => {
-    const cabinet = h - 6;
-    const { left, right } = rounding(product);
-    const front = useColour(product.look?.front, mats.meubel, 0.6);
-    const top = useColour(product.look?.sink, mats.sanitair, 0.35);
-    return (
-      <group>
-        <Body
-          w={w}
-          h={cabinet}
-          d={d - 1}
-          y={cabinet / 2}
-          z={-0.5}
-          left={left}
-          right={right}
-          material={front}
-        />
-        <Box
-          size={[w - 1, 0.5, 0.4]}
-          position={[0, cabinet / 2, d / 2 - 0.9]}
-          material={mats.dark}
-          shadow={false}
-        />
-        {[0.75, 0.25].map((f) => (
-          <Box
-            key={f}
-            size={[w * 0.3, 1, 1.4]}
-            position={[0, cabinet * f, d / 2 - 0.2]}
-            material={mats.kraan}
-          />
-        ))}
-        <Body w={w + 1} h={6} d={d} y={h - 3} z={0} left={left} right={right} material={top} />
-        {basins(w, product).map((b) => (
-          <group key={b.cx}>
-            <RBox
-              size={[b.bw, 0.6, d - 17]}
-              position={[b.cx, h + 0.1, 2.5]}
-              radius={0.25}
-              material={mats.inset}
-              shadow={false}
-            />
-            {!hideDefaultTap && <Tap position={[b.cx, h, -d / 2 + 5.5]} mats={mats} />}
-          </group>
-        ))}
-      </group>
-    );
+  Render3D: (props) => {
+    if (props.product.look?.serie === "kurve") return <KurveShape {...props} />;
+    return <DefaultShape {...props} />;
   },
 };
+
+function DefaultShape({
+  w,
+  d,
+  h,
+  product,
+  mats,
+  hideDefaultTap,
+}: Render3DProps) {
+  const cabinet = h - 6;
+  const { left, right } = rounding(product);
+  const front = useColour(product.look?.front, mats.meubel, 0.6);
+  const top = useColour(product.look?.sink, mats.sanitair, 0.35);
+  return (
+    <group>
+      <Body
+        w={w}
+        h={cabinet}
+        d={d - 1}
+        y={cabinet / 2}
+        z={-0.5}
+        left={left}
+        right={right}
+        material={front}
+      />
+      <Box
+        size={[w - 1, 0.5, 0.4]}
+        position={[0, cabinet / 2, d / 2 - 0.9]}
+        material={mats.dark}
+        shadow={false}
+      />
+      {[0.75, 0.25].map((f) => (
+        <Box
+          key={f}
+          size={[w * 0.3, 1, 1.4]}
+          position={[0, cabinet * f, d / 2 - 0.2]}
+          material={mats.kraan}
+        />
+      ))}
+      <Body w={w + 1} h={6} d={d} y={h - 3} z={0} left={left} right={right} material={top} />
+      {basins(w, product).map((b) => (
+        <group key={b.cx}>
+          <RBox
+            size={[b.bw, 0.6, d - 17]}
+            position={[b.cx, h + 0.1, 2.5]}
+            radius={0.25}
+            material={mats.inset}
+            shadow={false}
+          />
+          {!hideDefaultTap && <Tap position={[b.cx, h, -d / 2 + 5.5]} mats={mats} />}
+        </group>
+      ))}
+    </group>
+  );
+}
 
 export default def;

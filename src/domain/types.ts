@@ -55,6 +55,10 @@ export interface ProductLook {
   sink: string | null;
   ronding: "links" | "rechts" | "beide" | null;
   wasbak: "dubbel" | "links" | "midden" | "rechts" | null;
+  /** Furniture series with its own 3D shape (fluted front, solid-surface top). */
+  serie?: "kurve" | null;
+  /** Tap holes in the top; 0 = tap on the wall. */
+  kraangaten?: number | null;
 }
 
 export type TileSizeId = "30x60" | "60x60" | "60x120" | "metro";
