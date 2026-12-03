@@ -34,8 +34,12 @@ export function ProductPalette({
   return (
     <div className="flex h-full flex-col">
       <div className="border-b border-border px-3 py-3">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Producten</h2>
-        <p className="mt-1 text-xs leading-snug text-muted-foreground">Tik om toe te voegen of sleep naar de plattegrond.</p>
+        <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          Producten
+        </h2>
+        <p className="mt-1 text-xs leading-snug text-muted-foreground">
+          Tik om toe te voegen of sleep naar de plattegrond.
+        </p>
       </div>
       <ul className="grid flex-1 auto-rows-min grid-cols-2 gap-2 overflow-y-auto p-2">
         {PRODUCT_TYPES.map((def) => (
@@ -51,7 +55,9 @@ export function ProductPalette({
               }}
             >
               <ProductThumb def={def} className="size-14" />
-              <span className="text-[11px] font-semibold leading-tight text-foreground">{def.label}</span>
+              <span className="text-[11px] font-semibold leading-tight text-foreground">
+                {def.label}
+              </span>
             </button>
           </li>
         ))}

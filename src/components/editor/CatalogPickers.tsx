@@ -14,6 +14,8 @@ import type { CatalogItem, TileItemRef } from "@/domain/types";
 import { tilePriceLabel } from "@/domain/xxl-catalog";
 import { assetUrl } from "@/lib/asset-url";
 import { cn } from "@/lib/utils";
+import { CatalogBrowser } from "./CatalogBrowser";
+import { ProductPhoto } from "./ProductPhoto";
 
 const MAX_RESULTS = 200;
 
@@ -46,7 +48,9 @@ function Chips({
           onClick={() => onChange(v)}
           className={cn(
             "h-9 rounded-full border px-3 text-xs font-semibold",
-            active === v ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-accent",
+            active === v
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-border bg-card hover:bg-accent",
           )}
         >
           {v || "Alle"}
@@ -82,7 +86,11 @@ export function TilePicker({
       {current ? (
         <div className="flex items-center gap-3 rounded-md border border-primary/40 bg-primary/5 p-2">
           {current.textuur ? (
-            <img src={assetUrl(current.textuur)} alt="" className="size-12 shrink-0 rounded object-cover" />
+            <img
+              src={assetUrl(current.textuur)}
+              alt=""
+              className="size-12 shrink-0 rounded object-cover"
+            />
           ) : (
             <span className="size-12 shrink-0 rounded bg-muted" />
           )}
@@ -92,7 +100,12 @@ export function TilePicker({
               {current.w} × {current.h} cm
             </p>
           </div>
-          <Button variant="ghost" className="size-10 shrink-0" aria-label="Catalogustegel loskoppelen" onClick={onClear}>
+          <Button
+            variant="ghost"
+            className="size-10 shrink-0"
+            aria-label="Catalogustegel loskoppelen"
+            onClick={onClear}
+          >
             <X />
           </Button>
         </div>
@@ -149,7 +162,9 @@ export function TilePicker({
                   </span>
                 )}
                 <span className="p-2">
-                  <span className="block text-xs font-semibold leading-tight text-foreground">{t.naam}</span>
+                  <span className="block text-xs font-semibold leading-tight text-foreground">
+                    {t.naam}
+                  </span>
                   <span className="mt-1 block text-[11px] text-muted-foreground">
                     {tilePriceLabel(t, formatEuro)}
                     {t.opOp ? " · OP = OP" : ""}
@@ -163,7 +178,9 @@ export function TilePicker({
               {shown.length - MAX_RESULTS} meer… verfijn je zoekopdracht.
             </p>
           )}
-          {shown.length === 0 && <p className="text-sm text-muted-foreground">Geen tegels gevonden.</p>}
+          {shown.length === 0 && (
+            <p className="text-sm text-muted-foreground">Geen tegels gevonden.</p>
+          )}
         </DialogContent>
       </Dialog>
     </>
@@ -184,16 +201,15 @@ export function CatalogLinkPicker({
   onClear(): void;
 }) {
   const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const [groep, setGroep] = useState("");
-  const groups = useMemo(() => [...new Set(options.map((o) => o.groep ?? o.merk).filter(Boolean))].sort(), [options]);
-  const shown = options.filter((o) => (!groep || (o.groep ?? o.merk) === groep) && matches(o, search));
 
   return (
     <>
       {linked ? (
         <div className="space-y-1 rounded-md border border-border bg-card p-2.5">
-          <p className="text-sm font-semibold leading-snug text-foreground">{linked.naam}</p>
+          <div className="flex gap-2.5">
+            <ProductPhoto item={linked} className="size-14 shrink-0 rounded" />
+            <p className="text-sm font-semibold leading-snug text-foreground">{linked.naam}</p>
+          </div>
           <div className="flex items-center justify-between gap-2 text-sm">
             <span className="font-semibold tabular-nums">{formatEuro(linked.prijs)}</span>
             <span className="flex items-center gap-1">
@@ -216,51 +232,34 @@ export function CatalogLinkPicker({
       ) : (
         <p className="text-sm text-muted-foreground">Niet gekoppeld aan een product.</p>
       )}
-      <Button variant="outline" className="h-11 w-full" disabled={options.length === 0} onClick={() => setOpen(true)}>
-        <Link2 /> {options.length === 0 ? "Geen catalogusproducten van dit type" : `Kies uit catalogus (${options.length})`}
+      <Button
+        variant="outline"
+        className="h-11 w-full"
+        disabled={options.length === 0}
+        onClick={() => setOpen(true)}
+      >
+        <Link2 />{" "}
+        {options.length === 0
+          ? "Geen catalogusproducten van dit type"
+          : `Kies uit catalogus (${options.length})`}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="flex h-[90dvh] flex-col sm:max-w-6xl">
           <DialogHeader>
-            <DialogTitle>Product koppelen</DialogTitle>
-            <DialogDescription>Afmetingen en prijs worden overgenomen.</DialogDescription>
+            <DialogTitle>Product kiezen</DialogTitle>
+            <DialogDescription>
+              Afmetingen, uiterlijk en prijs worden overgenomen.
+            </DialogDescription>
           </DialogHeader>
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              aria-label="Zoek product"
-              placeholder="Zoek, bijv. 'kurve 180 dubbel ruby'"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="h-11 pl-9"
-            />
-          </div>
-          <Chips values={groups} active={groep} onChange={setGroep} />
-          <div className="divide-y divide-border">
-            {shown.slice(0, MAX_RESULTS).map((o) => (
-              <button
-                key={o.id}
-                type="button"
-                onClick={() => {
-                  onPick(o);
-                  setOpen(false);
-                }}
-                className={cn(
-                  "flex min-h-12 w-full items-center justify-between gap-3 px-2 py-2.5 text-left text-sm hover:bg-accent",
-                  linked?.id === o.id && "bg-primary/5",
-                )}
-              >
-                <span className="min-w-0 flex-1 leading-snug">{o.naam}</span>
-                <span className="shrink-0 font-semibold tabular-nums">{formatEuro(o.prijs)}</span>
-              </button>
-            ))}
-          </div>
-          {shown.length > MAX_RESULTS && (
-            <p className="text-xs text-muted-foreground">
-              {shown.length - MAX_RESULTS} meer… verfijn je zoekopdracht (bijv. breedte of kleur).
-            </p>
-          )}
-          {shown.length === 0 && <p className="text-sm text-muted-foreground">Niets gevonden.</p>}
+          <CatalogBrowser
+            items={options}
+            selectedId={linked?.id}
+            placeholder="Zoek, bijv. 'kurve 180 ruby'"
+            onPick={(o) => {
+              onPick(o);
+              setOpen(false);
+            }}
+          />
         </DialogContent>
       </Dialog>
     </>

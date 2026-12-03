@@ -3,11 +3,21 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-export function Section({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
+export function Section({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children: ReactNode;
+  action?: ReactNode;
+}) {
   return (
     <section className="space-y-3 border-b border-border px-4 py-4 last:border-b-0">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{title}</h3>
+        <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          {title}
+        </h3>
         {action}
       </div>
       {children}
@@ -59,7 +69,13 @@ export function NumberField({
     <div className="space-y-1">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <div className="flex items-center gap-1.5">
-        <button type="button" className={stepBtn} disabled={disabled || value <= min} onClick={() => commit(value - step)} aria-label={`${label} verlagen`}>
+        <button
+          type="button"
+          className={stepBtn}
+          disabled={disabled || value <= min}
+          onClick={() => commit(value - step)}
+          aria-label={`${label} verlagen`}
+        >
           <Minus className="size-4" />
         </button>
         <div className="relative min-w-0 flex-1">
@@ -75,9 +91,17 @@ export function NumberField({
               if (e.key === "Enter") e.currentTarget.blur();
             }}
           />
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">{unit}</span>
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+            {unit}
+          </span>
         </div>
-        <button type="button" className={stepBtn} disabled={disabled || value >= max} onClick={() => commit(value + step)} aria-label={`${label} verhogen`}>
+        <button
+          type="button"
+          className={stepBtn}
+          disabled={disabled || value >= max}
+          onClick={() => commit(value + step)}
+          aria-label={`${label} verhogen`}
+        >
           <Plus className="size-4" />
         </button>
       </div>
@@ -100,7 +124,13 @@ export function TextField({
   return (
     <div className="space-y-1">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Input id={id} className="h-11 bg-card" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <Input
+        id={id}
+        className="h-11 bg-card"
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+      />
     </div>
   );
 }
@@ -165,7 +195,12 @@ export function Segmented<T extends string | number>({
                 : "border-input bg-card text-foreground hover:bg-accent",
             )}
           >
-            {o.swatch && <span className="size-4 shrink-0 rounded-full border border-border" style={{ backgroundColor: o.swatch }} />}
+            {o.swatch && (
+              <span
+                className="size-4 shrink-0 rounded-full border border-border"
+                style={{ backgroundColor: o.swatch }}
+              />
+            )}
             <span className="truncate">{o.label}</span>
           </button>
         ))}

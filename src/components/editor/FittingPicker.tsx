@@ -23,6 +23,7 @@ import { formatEuro } from "@/domain/pricing";
 import type { CatalogItem, Design, KraanFinish, PlacedProduct } from "@/domain/types";
 import { useEditorStore } from "@/store/editor-store";
 import { NumberField, Section } from "./fields";
+import { ProductPhoto } from "./ProductPhoto";
 
 function Picker({
   items,
@@ -64,7 +65,7 @@ function Picker({
         {label}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>{model ?? label}</DialogTitle>
             <DialogDescription>
@@ -82,6 +83,7 @@ function Picker({
                     aria-label={`Kies ${item.naam}`}
                     onClick={() => pick(item)}
                   >
+                    <ProductPhoto item={item} className="size-12 shrink-0 rounded" />
                     <FinishSwatch {...(item.kleur ? { colour: item.kleur } : {})} />
                     <span className="min-w-0 flex-1">
                       {item.kleur
@@ -107,22 +109,31 @@ function Picker({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
-              <div className="max-h-[50dvh] overflow-y-auto divide-y divide-border">
+              <div className="grid max-h-[60dvh] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
                 {[...groups].map(([name, group]) => (
-                  <Button
+                  <button
                     key={name}
-                    variant="ghost"
-                    className="h-auto min-h-14 w-full justify-between gap-3 rounded-none whitespace-normal py-3 text-left"
+                    type="button"
+                    className="flex flex-col overflow-hidden rounded-lg border border-border bg-card text-left hover:border-primary"
                     onClick={() => setModel(name)}
                   >
-                    <span className="min-w-0 flex-1">{name}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      vanaf {formatEuro(Math.min(...group.map((i) => i.prijs)))}
+                    <ProductPhoto
+                      item={group.find((i) => i.kleur === "chroom") ?? group[0]!}
+                      className="aspect-square w-full"
+                    />
+                    <span className="flex flex-1 flex-col gap-1 p-2">
+                      <span className="line-clamp-3 text-xs font-medium leading-snug">{name}</span>
+                      <span className="mt-auto text-xs text-muted-foreground">
+                        {group.length} {group.length === 1 ? "uitvoering" : "uitvoeringen"} · vanaf{" "}
+                        {formatEuro(Math.min(...group.map((i) => i.prijs)))}
+                      </span>
                     </span>
-                  </Button>
+                  </button>
                 ))}
                 {groups.size === 0 && (
-                  <p className="py-5 text-sm text-muted-foreground">Geen modellen gevonden.</p>
+                  <p className="col-span-full py-5 text-sm text-muted-foreground">
+                    Geen modellen gevonden.
+                  </p>
                 )}
               </div>
             </>

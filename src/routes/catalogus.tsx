@@ -3,6 +3,8 @@ import { Download, ExternalLink, Pencil, Plus, Trash2, Upload } from "lucide-rea
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { AppHeader } from "@/components/AppHeader";
+import { assetUrl } from "@/lib/asset-url";
+import { ProductPhoto } from "@/components/editor/ProductPhoto";
 import { MayCatalogue } from "@/components/MayCatalogue";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { KRAAN_CATEGORIES } from "@/domain/may-catalog";
@@ -259,30 +261,51 @@ function CataloguePage() {
                   {products.slice(0, PAGE).map((item) => (
                     <tr key={item.id}>
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-foreground">{item.naam}</p>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                          {item.voorbeeld && (
-                            <span className="rounded bg-accent px-1.5 py-0.5 font-bold uppercase tracking-wide text-accent-foreground">
-                              Voorbeeld
-                            </span>
+                        <div className="flex items-start gap-3">
+                          {item.kind === "tegel" && item.textuur ? (
+                            <img
+                              src={assetUrl(item.textuur)}
+                              alt=""
+                              loading="lazy"
+                              className="size-14 shrink-0 rounded object-cover"
+                            />
+                          ) : (
+                            <ProductPhoto
+                              item={item}
+                              className="size-14 shrink-0 rounded border border-border"
+                            />
                           )}
-                          {item.url && (
-                            <a
-                              href={item.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-                            >
-                              Link <ExternalLink className="size-3" />
-                            </a>
-                          )}
-                          {item.notities && (
-                            <span className="max-w-64 truncate">{item.notities}</span>
-                          )}
+                          <div className="min-w-0">
+                            <p className="font-semibold text-foreground">{item.naam}</p>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                              {item.voorbeeld && (
+                                <span className="rounded bg-accent px-1.5 py-0.5 font-bold uppercase tracking-wide text-accent-foreground">
+                                  Voorbeeld
+                                </span>
+                              )}
+                              {item.url && (
+                                <a
+                                  href={item.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                                >
+                                  Link <ExternalLink className="size-3" />
+                                </a>
+                              )}
+                              {item.notities && (
+                                <span className="max-w-64 truncate">{item.notities}</span>
+                              )}
+                            </div>
+                          </div>
                         </div>
                       </td>
                       <td className="px-4 py-3 text-foreground">
-                        {item.kind === "tegel" ? "Tegel" : item.kind === "toebehoren" ? item.groep ?? "Toebehoren" : typeLabel(item.typeId)}
+                        {item.kind === "tegel"
+                          ? "Tegel"
+                          : item.kind === "toebehoren"
+                            ? (item.groep ?? "Toebehoren")
+                            : typeLabel(item.typeId)}
                       </td>
                       <td className="px-4 py-3 text-foreground">{item.merk}</td>
                       <td className="px-4 py-3 tabular-nums text-foreground">
@@ -320,7 +343,10 @@ function CataloguePage() {
                   ))}
                   {products.length > PAGE && (
                     <tr>
-                      <td colSpan={6} className="px-4 py-4 text-center text-sm text-muted-foreground">
+                      <td
+                        colSpan={6}
+                        className="px-4 py-4 text-center text-sm text-muted-foreground"
+                      >
                         Nog {products.length - PAGE} producten… zoek om de lijst te verkleinen.
                       </td>
                     </tr>
