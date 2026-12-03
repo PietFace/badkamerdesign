@@ -45,7 +45,7 @@ export function makeTileTexture(finish: TileFinish): TileTexture {
   const th = ch / 2;
   const grout = Math.max(2, 0.3 * pxPerCm);
 
-  ctx.fillStyle = shade(finish.color, new THREE.Color(finish.color).getHSL({ h: 0, s: 0, l: 0 }).l > 0.5 ? -0.16 : 0.14);
+  ctx.fillStyle = shade(finish.color, new THREE.Color(finish.color).getHSL({ h: 0, s: 0, l: 0 }).l > 0.5 ? -0.24 : 0.14);
   ctx.fillRect(0, 0, cw, ch);
 
   const drawTile = (x: number, y: number) => {
