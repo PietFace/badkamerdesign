@@ -1,0 +1,38 @@
+{
+  "name": "badkamerschets",
+  "productName": "BadkamerSchets",
+  "version": "0.1.0",
+  "description": "Snel een badkamer schetsen: plattegrond, 3D en prijsindicatie",
+  "author": "Frank Pietersma",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "nl.badkamerschets.app",
+    "productName": "BadkamerSchets",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["src/**/*", "renderer/**/*", "package.json"],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "BadkamerSchets",
+      "artifactName": "BadkamerSchets-Setup-${version}.${ext}",
+      "language": "1043"
+    }
+  }
+}
