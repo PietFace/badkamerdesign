@@ -11,13 +11,33 @@ import {
   TriangleAlert,
   Undo2,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { toast } from "sonner";
 import { Scene3D } from "@/components/three/Scene3D";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { addProduct, duplicateProduct, moveProduct, removeOpening, removeProduct, rotateProduct, updateOpening } from "@/domain/design-ops";
+import {
+  addProduct,
+  duplicateProduct,
+  moveProduct,
+  removeOpening,
+  removeProduct,
+  rotateProduct,
+  updateOpening,
+} from "@/domain/design-ops";
 import { CONFLICT_LABELS, findConflicts } from "@/domain/geometry";
 import type { Design } from "@/domain/types";
 import { download, dxfExporter, jsonExporter, pngExporter, type Exporter } from "@/export";
@@ -54,8 +74,10 @@ export function Editor({ design }: { design: Design }) {
     () => findConflicts(design.room, design.openings, design.products, typeCollides),
     [design.room, design.openings, design.products],
   );
-  const selectedProduct = selection?.kind === "product" ? design.products.find((p) => p.id === selection.id) : undefined;
-  const selectedOpening = selection?.kind === "opening" ? design.openings.find((o) => o.id === selection.id) : undefined;
+  const selectedProduct =
+    selection?.kind === "product" ? design.products.find((p) => p.id === selection.id) : undefined;
+  const selectedOpening =
+    selection?.kind === "opening" ? design.openings.find((o) => o.id === selection.id) : undefined;
 
   useEffect(() => {
     if (selection) setTab("selectie");
@@ -65,7 +87,12 @@ export function Editor({ design }: { design: Design }) {
     (typeId: string, at: { x: number; y: number } | null) => {
       const room = useEditorStore.getState().design?.room;
       if (!room) return;
-      const product = createPlacedProduct(typeId, room, at?.x ?? room.length / 2, at?.y ?? room.width / 2);
+      const product = createPlacedProduct(
+        typeId,
+        room,
+        at?.x ?? room.length / 2,
+        at?.y ?? room.width / 2,
+      );
       if (!product) return;
       apply((d) => addProduct(d, product));
       select({ kind: "product", id: product.id });
@@ -129,7 +156,14 @@ export function Editor({ design }: { design: Design }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
-      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
+      if (
+        el &&
+        (el.tagName === "INPUT" ||
+          el.tagName === "TEXTAREA" ||
+          el.tagName === "SELECT" ||
+          el.isContentEditable)
+      )
+        return;
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
       if (mod && key === "z" && !e.shiftKey) {
@@ -176,12 +210,28 @@ export function Editor({ design }: { design: Design }) {
         </Button>
         <div className="min-w-0 flex-1 px-1">
           <p className="truncate text-sm font-bold leading-tight">{design.naam}</p>
-          <p className="truncate text-xs text-muted-foreground">{design.klantnaam || "Geen klantnaam"}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {design.klantnaam || "Geen klantnaam"}
+          </p>
         </div>
-        <Button variant="ghost" className="size-11" onClick={undo} disabled={!canUndo} aria-label="Ongedaan maken" title="Ongedaan maken (Ctrl+Z)">
+        <Button
+          variant="ghost"
+          className="size-11"
+          onClick={undo}
+          disabled={!canUndo}
+          aria-label="Ongedaan maken"
+          title="Ongedaan maken (Ctrl+Z)"
+        >
           <Undo2 />
         </Button>
-        <Button variant="ghost" className="size-11" onClick={redo} disabled={!canRedo} aria-label="Opnieuw" title="Opnieuw (Ctrl+Y)">
+        <Button
+          variant="ghost"
+          className="size-11"
+          onClick={redo}
+          disabled={!canRedo}
+          aria-label="Opnieuw"
+          title="Opnieuw (Ctrl+Y)"
+        >
           <Redo2 />
         </Button>
         <div role="group" aria-label="Weergave" className="flex shrink-0 rounded-lg bg-muted p-1">
@@ -193,14 +243,22 @@ export function Editor({ design }: { design: Design }) {
               onClick={() => setView(v.id)}
               className={cn(
                 "h-9 rounded-md px-3 text-sm font-semibold",
-                view === v.id ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
+                view === v.id
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               {v.label}
             </button>
           ))}
         </div>
-        <Button variant="outline" className="h-11 px-3" disabled={!show3d} onClick={() => runExport(pngExporter)} title="Afbeelding opslaan">
+        <Button
+          variant="outline"
+          className="h-11 px-3"
+          disabled={!show3d}
+          onClick={() => runExport(pngExporter)}
+          title="Afbeelding opslaan"
+        >
           <Camera /> <span className="hidden xl:inline">Afbeelding opslaan</span>
         </Button>
         <DropdownMenu>
@@ -241,35 +299,61 @@ export function Editor({ design }: { design: Design }) {
                 conflicts={conflicts}
                 onSelect={select}
                 onDragStart={checkpoint}
-                onMoveProduct={(id, x, y) => apply((d) => moveProduct(d, id, x, y), { history: false })}
-                onMoveOpening={(id, offset) => apply((d) => updateOpening(d, id, { offset }), { history: false })}
+                onMoveProduct={(id, x, y) =>
+                  apply((d) => moveProduct(d, id, x, y), { history: false })
+                }
+                onMoveOpening={(id, offset) =>
+                  apply((d) => updateOpening(d, id, { offset }), { history: false })
+                }
               />
               {selection && (
                 <div className="absolute left-1/2 top-2 flex -translate-x-1/2 items-center gap-1 rounded-lg border border-border bg-card p-1 shadow-md">
                   {selectedProduct && (
                     <>
-                      <Button variant="ghost" className="h-11 px-3" onClick={rotateSelected} title="Draaien (R)">
+                      <Button
+                        variant="ghost"
+                        className="h-11 px-3"
+                        onClick={rotateSelected}
+                        title="Draaien (R)"
+                      >
                         <RotateCw /> Draaien
                       </Button>
-                      <Button variant="ghost" className="size-11" onClick={duplicateSelected} aria-label="Dupliceren" title="Dupliceren">
+                      <Button
+                        variant="ghost"
+                        className="size-11"
+                        onClick={duplicateSelected}
+                        aria-label="Dupliceren"
+                        title="Dupliceren"
+                      >
                         <Copy />
                       </Button>
                     </>
                   )}
-                  <Button variant="ghost" className="size-11 text-destructive hover:text-destructive" onClick={deleteSelected} aria-label="Verwijderen" title="Verwijderen (Delete)">
+                  <Button
+                    variant="ghost"
+                    className="size-11 text-destructive hover:text-destructive"
+                    onClick={deleteSelected}
+                    aria-label="Verwijderen"
+                    title="Verwijderen (Delete)"
+                  >
                     <Trash2 />
                   </Button>
                 </div>
               )}
               {warnings.length > 0 && (
-                <div role="status" className="absolute inset-x-2 bottom-2 flex items-start gap-2 rounded-lg border border-plan-warn/40 bg-card px-3 py-2 text-sm shadow-md">
+                <div
+                  role="status"
+                  className="absolute inset-x-2 bottom-2 flex items-start gap-2 rounded-lg border border-plan-warn/40 bg-card px-3 py-2 text-sm shadow-md"
+                >
                   <TriangleAlert className="mt-0.5 size-4 shrink-0 text-plan-warn" />
                   <ul className="min-w-0 space-y-0.5">
                     {warnings.map(([id, kinds]) => {
                       const p = design.products.find((x) => x.id === id);
                       return (
                         <li key={id} className="truncate">
-                          <span className="font-semibold">{p ? typeLabel(p.typeId) : "Product"}:</span>{" "}
+                          <span className="font-semibold">
+                            {p ? typeLabel(p.typeId) : "Product"}:
+                          </span>{" "}
                           {kinds.map((k) => CONFLICT_LABELS[k].toLowerCase()).join(", ")}
                         </li>
                       );
@@ -280,25 +364,54 @@ export function Editor({ design }: { design: Design }) {
             </div>
           )}
           {show3d && (
-            <div className={cn("relative min-h-0 min-w-0 flex-1", show2d && "border-t border-border xl:border-l xl:border-t-0")}>
-              <Scene3D design={design} canvasRef={canvas3d} className="absolute inset-0" />
-              <p className="pointer-events-none absolute bottom-2 left-3 text-xs text-muted-foreground">Sleep om te draaien · knijp of scroll om te zoomen</p>
+            <div
+              className={cn(
+                "relative min-h-0 min-w-0 flex-1",
+                show2d && "border-t border-border xl:border-l xl:border-t-0",
+              )}
+            >
+              <Scene3D
+                design={design}
+                catalog={catalog}
+                canvasRef={canvas3d}
+                className="absolute inset-0"
+              />
+              <p className="pointer-events-none absolute bottom-2 left-3 text-xs text-muted-foreground">
+                Sleep om te draaien · knijp of scroll om te zoomen
+              </p>
             </div>
           )}
         </main>
 
         <aside className="flex w-72 shrink-0 flex-col border-l border-border bg-card lg:w-80">
-          <Tabs value={tab} onValueChange={(v) => setTab(v as PanelTab)} className="flex min-h-0 flex-1 flex-col">
+          <Tabs
+            value={tab}
+            onValueChange={(v) => setTab(v as PanelTab)}
+            className="flex min-h-0 flex-1 flex-col"
+          >
             <TabsList className="m-2 grid h-11 grid-cols-4">
-              <TabsTrigger value="selectie" className="h-9 px-1">Selectie</TabsTrigger>
-              <TabsTrigger value="ruimte" className="h-9 px-1">Ruimte</TabsTrigger>
-              <TabsTrigger value="afwerking" className="h-9 px-1">Afwerking</TabsTrigger>
-              <TabsTrigger value="prijs" className="h-9 px-1">Prijs</TabsTrigger>
+              <TabsTrigger value="selectie" className="h-9 px-1">
+                Selectie
+              </TabsTrigger>
+              <TabsTrigger value="ruimte" className="h-9 px-1">
+                Ruimte
+              </TabsTrigger>
+              <TabsTrigger value="afwerking" className="h-9 px-1">
+                Afwerking
+              </TabsTrigger>
+              <TabsTrigger value="prijs" className="h-9 px-1">
+                Prijs
+              </TabsTrigger>
             </TabsList>
             <div className="min-h-0 flex-1 overflow-y-auto">
               <TabsContent value="selectie" className="mt-0">
                 {selectedProduct ? (
-                  <ProductPanel design={design} product={selectedProduct} catalog={catalog} conflicts={conflicts[selectedProduct.id] ?? []} />
+                  <ProductPanel
+                    design={design}
+                    product={selectedProduct}
+                    catalog={catalog}
+                    conflicts={conflicts[selectedProduct.id] ?? []}
+                  />
                 ) : selectedOpening ? (
                   <OpeningPanel design={design} opening={selectedOpening} />
                 ) : (
@@ -311,7 +424,7 @@ export function Editor({ design }: { design: Design }) {
                 <RoomPanel design={design} />
               </TabsContent>
               <TabsContent value="afwerking" className="mt-0">
-                <FinishPanel design={design} />
+                <FinishPanel design={design} catalog={catalog} />
               </TabsContent>
               <TabsContent value="prijs" className="mt-0">
                 <PricePanel design={design} catalog={catalog} />

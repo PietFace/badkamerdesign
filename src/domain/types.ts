@@ -51,7 +51,26 @@ export interface PlacedProduct {
 export type TileSizeId = "30x60" | "60x60" | "60x120" | "metro";
 export type SanitairFinish = "wit" | "mat-zwart";
 export type MeubelFinish = "wit" | "eiken" | "antraciet";
-export type KraanFinish = "chroom" | "mat-zwart" | "goud";
+export type KraanFinish = "chroom" | "nikkel" | "goud" | "koper" | "carbon-black" | "mat-zwart";
+export type KraanCategorie =
+  | "wastafelkraan"
+  | "inbouwdeel-wastafelkraan"
+  | "fonteinkraan"
+  | "fonteinkraan-combiset"
+  | "regendoucheset-opbouw"
+  | "regendoucheset-inbouw"
+  | "douchethermostaat"
+  | "badthermostaat"
+  | "glijstang-handdoucheset"
+  | "losse-douche"
+  | "onderdeel";
+
+export interface DesignFitting {
+  id: string;
+  catalogItemId: string;
+  quantity: number;
+  attachedToProductId: string | null;
+}
 
 export interface TileFinish {
   presetId: string;
@@ -88,11 +107,19 @@ export interface Design {
   room: Room;
   openings: Opening[];
   products: PlacedProduct[];
+  fittings: DesignFitting[];
   finishes: Finishes;
   pricing: Pricing;
 }
 
 export interface CatalogItem {
+  kind?: "product" | "kraan";
+  categorie?: KraanCategorie;
+  serie?: "Forma" | "Stilo" | null;
+  kleur?: KraanFinish;
+  bron?: string;
+  bronDatum?: string;
+  importSet?: string;
   id: string;
   naam: string;
   typeId: string;

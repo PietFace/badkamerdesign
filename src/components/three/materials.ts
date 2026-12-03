@@ -11,8 +11,11 @@ export function createSceneMaterials(finishes: Finishes): SceneMaterials {
   const black = finishes.sanitair === "mat-zwart";
   const kraan = {
     chroom: { metalness: 1, roughness: 0.14 },
+    nikkel: { metalness: 0.95, roughness: 0.45 },
+    koper: { metalness: 0.95, roughness: 0.45 },
+    "carbon-black": { metalness: 0.9, roughness: 0.5 },
     "mat-zwart": { metalness: 0.35, roughness: 0.55 },
-    goud: { metalness: 1, roughness: 0.24 },
+    goud: { metalness: 0.95, roughness: 0.45 },
   }[finishes.kraan];
   const niche = new THREE.Color(finishes.wall.color).multiplyScalar(0.72);
 
@@ -21,12 +24,18 @@ export function createSceneMaterials(finishes: Finishes): SceneMaterials {
       color: colorOf(SANITAIR_FINISHES, finishes.sanitair),
       roughness: black ? 0.6 : 0.14,
     }),
-    inset: new THREE.MeshStandardMaterial({ color: black ? "#0d0d0e" : "#dfe5e7", roughness: 0.25 }),
+    inset: new THREE.MeshStandardMaterial({
+      color: black ? "#0d0d0e" : "#dfe5e7",
+      roughness: 0.25,
+    }),
     meubel: new THREE.MeshStandardMaterial({
       color: colorOf(MEUBEL_FINISHES, finishes.meubel),
       roughness: finishes.meubel === "eiken" ? 0.7 : 0.5,
     }),
-    kraan: new THREE.MeshStandardMaterial({ color: colorOf(KRAAN_FINISHES, finishes.kraan), ...kraan }),
+    kraan: new THREE.MeshStandardMaterial({
+      color: colorOf(KRAAN_FINISHES, finishes.kraan),
+      ...kraan,
+    }),
     glass: new THREE.MeshStandardMaterial({
       color: "#cfe6e8",
       transparent: true,

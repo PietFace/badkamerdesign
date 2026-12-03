@@ -20,7 +20,15 @@ export const TILE_PRESETS: TilePreset[] = [
 ];
 
 export function tilePreset(id: string): TilePreset {
-  return TILE_PRESETS.find((p) => p.id === id) ?? TILE_PRESETS[0]!;
+  return (
+    TILE_PRESETS.find((p) => p.id === id) ?? {
+      id: "wit-glans",
+      label: "Wit glans",
+      color: "#f6f5f1",
+      pattern: "plain",
+      roughness: 0.15,
+    }
+  );
 }
 
 export interface TileSize {
@@ -41,7 +49,15 @@ export const TILE_SIZES: TileSize[] = [
 ];
 
 export function tileSize(id: TileSizeId): TileSize {
-  return TILE_SIZES.find((s) => s.id === id) ?? TILE_SIZES[0]!;
+  return (
+    TILE_SIZES.find((s) => s.id === id) ?? {
+      id: "30x60",
+      label: "30 × 60 cm",
+      w: 60,
+      h: 30,
+      brick: false,
+    }
+  );
 }
 
 export const SANITAIR_FINISHES: { id: SanitairFinish; label: string; color: string }[] = [
@@ -57,6 +73,9 @@ export const MEUBEL_FINISHES: { id: MeubelFinish; label: string; color: string }
 
 export const KRAAN_FINISHES: { id: KraanFinish; label: string; color: string }[] = [
   { id: "chroom", label: "Chroom", color: "#d5dadd" },
+  { id: "nikkel", label: "Geborsteld nickel PVD", color: "#b9b3a8" },
+  { id: "koper", label: "Geborsteld mat koper PVD", color: "#b8754a" },
+  { id: "carbon-black", label: "carbon black (donkergrijs/zwart)", color: "#3b3b3d" },
   { id: "mat-zwart", label: "Mat zwart", color: "#161616" },
-  { id: "goud", label: "Goud", color: "#c9a253" },
+  { id: "goud", label: "Geborsteld mat goud PVD", color: "#c8a45a" },
 ];

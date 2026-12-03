@@ -1,6 +1,17 @@
 /** Pure, immutable operations on a Design. */
 import { clampOpening, footprintSize, placeInRoom } from "./geometry";
-import type { Design, Opening, PlacedProduct, Room, Rotation, WallId } from "./types";
+import type {
+  CatalogItem,
+  Design,
+  DesignFitting,
+  KraanFinish,
+  Opening,
+  PlacedProduct,
+  Room,
+  Rotation,
+  WallId,
+} from "./types";
+import { siblingVariant } from "./may-catalog";
 
 export const newId = (): string =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -31,6 +42,7 @@ export function createEmptyDesign(now = new Date()): Design {
       },
     ],
     products: [],
+    fittings: [],
     finishes: {
       floor: { presetId: "betonlook", color: "#a9a9a4", tileSize: "60x60" },
       wall: { presetId: "wit-glans", color: "#f6f5f1", tileSize: "30x60" },
@@ -113,7 +125,11 @@ export function rotateProduct(d: Design, id: string): Design {
 }
 
 export function removeProduct(d: Design, id: string): Design {
-  return { ...d, products: d.products.filter((p) => p.id !== id) };
+  return {
+    ...d,
+    products: d.products.filter((p) => p.id !== id),
+    fittings: (d.fittings ?? []).filter((f) => f.attachedToProductId !== id),
+  };
 }
 
 export function duplicateProduct(d: Design, id: string): { design: Design; newId: string | null } {
@@ -121,14 +137,107 @@ export function duplicateProduct(d: Design, id: string): { design: Design; newId
   if (!p) return { design: d, newId: null };
   const copy: PlacedProduct = { ...p, id: newId() };
   const pos = placeInRoom(copy, d.room, p.x + 20, p.y + 20);
-  return { design: addProduct(d, { ...copy, ...pos }), newId: copy.id };
+  const design = addProduct(d, { ...copy, ...pos });
+  return {
+    design: {
+      ...design,
+      fittings: [
+        ...(d.fittings ?? []),
+        ...(d.fittings ?? [])
+          .filter((f) => f.attachedToProductId === id)
+          .map((f) => ({ ...f, id: newId(), attachedToProductId: copy.id })),
+      ],
+    },
+    newId: copy.id,
+  };
+}
+
+export function migrateDesign(d: Design): Design {
+  return { ...d, fittings: d.fittings ?? [] };
+}
+export function setFitting(
+  d: Design,
+  itemId: string,
+  productId: string | null,
+  quantity = 1,
+): Design {
+  const fitting: DesignFitting = {
+    id: newId(),
+    catalogItemId: itemId,
+    quantity: Math.max(1, Math.floor(quantity)),
+    attachedToProductId: productId,
+  };
+  return {
+    ...d,
+    fittings: [
+      ...(d.fittings ?? []).filter(
+        (f) => productId === null || f.attachedToProductId !== productId,
+      ),
+      fitting,
+    ],
+  };
+}
+export function updateFitting(
+  d: Design,
+  id: string,
+  patch: Partial<Pick<DesignFitting, "quantity" | "catalogItemId">>,
+): Design {
+  return {
+    ...d,
+    fittings: (d.fittings ?? []).map((f) =>
+      f.id === id
+        ? { ...f, ...patch, quantity: Math.max(1, Math.floor(patch.quantity ?? f.quantity)) }
+        : f,
+    ),
+  };
+}
+export function removeFitting(d: Design, id: string): Design {
+  return { ...d, fittings: (d.fittings ?? []).filter((f) => f.id !== id) };
+}
+export function switchFittingColour(
+  d: Design,
+  colour: KraanFinish,
+  catalog: CatalogItem[],
+): Design {
+  return {
+    ...d,
+    finishes: { ...d.finishes, kraan: colour },
+    fittings: (d.fittings ?? []).map((f) => {
+      const item = catalog.find((c) => c.id === f.catalogItemId);
+      const sibling =
+        item?.importSet && f.attachedToProductId
+          ? siblingVariant(item, colour, catalog)
+          : undefined;
+      return sibling ? { ...f, catalogItemId: sibling.id } : f;
+    }),
+  };
 }
 
 export function createOpening(kind: Opening["kind"], wall: WallId, room: Room): Opening {
   const base: Opening =
     kind === "door"
-      ? { id: newId(), kind, wall, offset: 20, width: 80, height: 210, sillHeight: 0, hinge: "start", opensInward: true }
-      : { id: newId(), kind, wall, offset: 60, width: 80, height: 100, sillHeight: 110, hinge: "start", opensInward: true };
+      ? {
+          id: newId(),
+          kind,
+          wall,
+          offset: 20,
+          width: 80,
+          height: 210,
+          sillHeight: 0,
+          hinge: "start",
+          opensInward: true,
+        }
+      : {
+          id: newId(),
+          kind,
+          wall,
+          offset: 60,
+          width: 80,
+          height: 100,
+          sillHeight: 110,
+          hinge: "start",
+          opensInward: true,
+        };
   return clampOpening(base, room);
 }
 

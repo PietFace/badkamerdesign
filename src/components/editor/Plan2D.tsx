@@ -1,4 +1,9 @@
-import { forwardRef, useImperativeHandle, useRef, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  forwardRef,
+  useImperativeHandle,
+  useRef,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import {
   doorSwing,
   footprint,
@@ -74,7 +79,12 @@ function OpeningShape({ design, o, selected }: { design: Design; o: Opening; sel
   const f = wallFrame(design.room, o.wall);
   const a = wallPoint(f, o.offset, -T);
   const b = wallPoint(f, o.offset + o.width, 0);
-  const rect = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) };
+  const rect = {
+    x: Math.min(a.x, b.x),
+    y: Math.min(a.y, b.y),
+    w: Math.abs(a.x - b.x),
+    h: Math.abs(a.y - b.y),
+  };
   const swing = doorSwing(o, design.room);
   let arc = "";
   if (swing) {
@@ -98,7 +108,17 @@ function OpeningShape({ design, o, selected }: { design: Design; o: Opening; sel
 }
 
 export const Plan2D = forwardRef<Plan2DHandle, Plan2DProps>(function Plan2D(
-  { design, readOnly = false, selection = null, conflicts = {}, onSelect, onDragStart, onMoveProduct, onMoveOpening, className },
+  {
+    design,
+    readOnly = false,
+    selection = null,
+    conflicts = {},
+    onSelect,
+    onDragStart,
+    onMoveProduct,
+    onMoveOpening,
+    className,
+  },
   ref,
 ) {
   const svg = useRef<SVGSVGElement>(null);
@@ -119,7 +139,8 @@ export const Plan2D = forwardRef<Plan2DHandle, Plan2DProps>(function Plan2D(
   useImperativeHandle(ref, () => ({
     clientToPlan(clientX, clientY) {
       const r = svg.current?.getBoundingClientRect();
-      if (!r || clientX < r.left || clientX > r.right || clientY < r.top || clientY > r.bottom) return null;
+      if (!r || clientX < r.left || clientX > r.right || clientY < r.top || clientY > r.bottom)
+        return null;
       return toPlan(clientX, clientY);
     },
   }));
@@ -131,7 +152,15 @@ export const Plan2D = forwardRef<Plan2DHandle, Plan2DProps>(function Plan2D(
     const pt = toPlan(e.clientX, e.clientY);
     if (!pt) return;
     svg.current?.setPointerCapture(e.pointerId);
-    drag.current = { kind: "product", id: p.id, dx: pt.x - p.x, dy: pt.y - p.y, moved: false, sx: e.clientX, sy: e.clientY };
+    drag.current = {
+      kind: "product",
+      id: p.id,
+      dx: pt.x - p.x,
+      dy: pt.y - p.y,
+      moved: false,
+      sx: e.clientX,
+      sy: e.clientY,
+    };
   };
 
   const startOpening = (e: ReactPointerEvent, o: Opening) => {
@@ -143,7 +172,14 @@ export const Plan2D = forwardRef<Plan2DHandle, Plan2DProps>(function Plan2D(
     const f = wallFrame(room, o.wall);
     const t = (pt.x - f.origin.x) * f.dir.x + (pt.y - f.origin.y) * f.dir.y;
     svg.current?.setPointerCapture(e.pointerId);
-    drag.current = { kind: "opening", id: o.id, dt: t - o.offset, moved: false, sx: e.clientX, sy: e.clientY };
+    drag.current = {
+      kind: "opening",
+      id: o.id,
+      dt: t - o.offset,
+      moved: false,
+      sx: e.clientX,
+      sy: e.clientY,
+    };
   };
 
   const onPointerMove = (e: ReactPointerEvent) => {
@@ -177,7 +213,9 @@ export const Plan2D = forwardRef<Plan2DHandle, Plan2DProps>(function Plan2D(
     selection?.kind === "product" ? design.products.find((p) => p.id === selection.id) : undefined;
   // Wall-hung items without a floor footprint are drawn on top.
   const ordered = [...design.products].sort(
-    (a, b) => Number(productType(a.typeId)?.collides === false) - Number(productType(b.typeId)?.collides === false),
+    (a, b) =>
+      Number(productType(a.typeId)?.collides === false) -
+      Number(productType(b.typeId)?.collides === false),
   );
 
   return (
@@ -210,11 +248,21 @@ export const Plan2D = forwardRef<Plan2DHandle, Plan2DProps>(function Plan2D(
         d={`M ${-T} ${-T} H ${room.length + T} V ${room.width + T} H ${-T} Z M 0 0 V ${room.width} H ${room.length} V 0 Z`}
       />
       <rect className="plan-floor" x={0} y={0} width={room.length} height={room.width} />
-      {!readOnly && <rect x={0} y={0} width={room.length} height={room.width} fill="url(#plan-grid-large)" />}
+      {!readOnly && (
+        <rect x={0} y={0} width={room.length} height={room.width} fill="url(#plan-grid-large)" />
+      )}
 
       {design.openings.map((o) => (
-        <g key={o.id} onPointerDown={(e) => startOpening(e, o)} style={readOnly ? undefined : { cursor: "grab" }}>
-          <OpeningShape design={design} o={o} selected={selection?.kind === "opening" && selection.id === o.id} />
+        <g
+          key={o.id}
+          onPointerDown={(e) => startOpening(e, o)}
+          style={readOnly ? undefined : { cursor: "grab" }}
+        >
+          <OpeningShape
+            design={design}
+            o={o}
+            selected={selection?.kind === "opening" && selection.id === o.id}
+          />
         </g>
       ))}
 
@@ -233,6 +281,11 @@ export const Plan2D = forwardRef<Plan2DHandle, Plan2DProps>(function Plan2D(
           >
             <g transform={`translate(${p.x} ${p.y}) rotate(${p.rotation})`}>
               <def.Render2D w={p.width} d={p.depth} product={p} />
+              {(design.fittings ?? []).some((f) => f.attachedToProductId === p.id) && (
+                <circle className="plan-fitting" cx={0} cy={-p.depth / 2 + 5} r={3}>
+                  <title>Kraan uit catalogus</title>
+                </circle>
+              )}
             </g>
             <rect
               className={`plan-hit${isSelected ? " plan-hit-selected" : ""}${warn ? " plan-hit-warn" : ""}`}
@@ -244,7 +297,14 @@ export const Plan2D = forwardRef<Plan2DHandle, Plan2DProps>(function Plan2D(
               {warn && <title>Let op: overlap of geblokkeerde deur</title>}
             </rect>
             {readOnly && def.collides && (
-              <text className="plan-label" x={p.x} y={p.y} fontSize={fs * 0.82} textAnchor="middle" dominantBaseline="central">
+              <text
+                className="plan-label"
+                x={p.x}
+                y={p.y}
+                fontSize={fs * 0.82}
+                textAnchor="middle"
+                dominantBaseline="central"
+              >
                 {typeLabel(p.typeId)}
               </text>
             )}
@@ -253,8 +313,18 @@ export const Plan2D = forwardRef<Plan2DHandle, Plan2DProps>(function Plan2D(
       })}
 
       {/* Room size */}
-      <DimLine a={{ x: 0, y: -T - 16 }} b={{ x: room.length, y: -T - 16 }} label={`${cm(room.length)} cm`} fs={fs} />
-      <DimLine a={{ x: -T - 16, y: 0 }} b={{ x: -T - 16, y: room.width }} label={`${cm(room.width)} cm`} fs={fs} />
+      <DimLine
+        a={{ x: 0, y: -T - 16 }}
+        b={{ x: room.length, y: -T - 16 }}
+        label={`${cm(room.length)} cm`}
+        fs={fs}
+      />
+      <DimLine
+        a={{ x: -T - 16, y: 0 }}
+        b={{ x: -T - 16, y: room.width }}
+        label={`${cm(room.width)} cm`}
+        fs={fs}
+      />
 
       {selectedProduct && !readOnly && <ProductDims design={design} p={selectedProduct} fs={fs} />}
     </svg>
@@ -277,13 +347,16 @@ function ProductDims({ design, p, fs }: { design: Design; p: PlacedProduct; fs: 
   lines.push({ a: { x: sizeX, y: r.y }, b: { x: sizeX, y: r.y + r.h }, label: cm(r.h) });
   // Distance to the nearest wall in each direction.
   // A side that touches the wall is skipped in favour of the other side.
-  const pick = (a: number, b: number) => (a > 0.5 && (a <= b || b <= 0.5) ? "a" : b > 0.5 ? "b" : null);
+  const pick = (a: number, b: number) =>
+    a > 0.5 && (a <= b || b <= 0.5) ? "a" : b > 0.5 ? "b" : null;
   const h = pick(d.left, d.right);
   if (h === "a") lines.push({ a: { x: 0, y: cy }, b: { x: r.x, y: cy }, label: cm(d.left) });
-  if (h === "b") lines.push({ a: { x: r.x + r.w, y: cy }, b: { x: room.length, y: cy }, label: cm(d.right) });
+  if (h === "b")
+    lines.push({ a: { x: r.x + r.w, y: cy }, b: { x: room.length, y: cy }, label: cm(d.right) });
   const v = pick(d.top, d.bottom);
   if (v === "a") lines.push({ a: { x: cx, y: 0 }, b: { x: cx, y: r.y }, label: cm(d.top) });
-  if (v === "b") lines.push({ a: { x: cx, y: r.y + r.h }, b: { x: cx, y: room.width }, label: cm(d.bottom) });
+  if (v === "b")
+    lines.push({ a: { x: cx, y: r.y + r.h }, b: { x: cx, y: room.width }, label: cm(d.bottom) });
   return (
     <g className="plan-dim-selected" pointerEvents="none">
       {lines.map((l, i) => (

@@ -12,11 +12,12 @@ import {
   type WallCell,
   type WallFrame,
 } from "@/domain/geometry";
-import type { Design, Opening, PlacedProduct, WallId } from "@/domain/types";
+import type { CatalogItem, Design, Opening, PlacedProduct, WallId } from "@/domain/types";
 import { productType } from "@/products/registry";
 import type { SceneMaterials } from "@/products/types";
 import { createSceneMaterials, disposeMaterials } from "./materials";
 import { makeTileTexture } from "./tile-texture";
+import { FittingMesh } from "./FittingMesh";
 
 /* Scene units are centimetres: plan x → x, plan y → z, height → y. */
 
@@ -43,7 +44,13 @@ const disposeWallMaterials = (m: WallMaterials) => {
   }
 };
 
-function buildQuads(quads: { corners: [number, number, number][]; uvs: [number, number][]; normal: [number, number, number] }[]) {
+function buildQuads(
+  quads: {
+    corners: [number, number, number][];
+    uvs: [number, number][];
+    normal: [number, number, number];
+  }[],
+) {
   const pos: number[] = [];
   const uv: number[] = [];
   const nor: number[] = [];
@@ -106,7 +113,8 @@ function WallBox({
   const c = wallPoint(f, (t[0] + t[1]) / 2, (n[0] + n[1]) / 2);
   const along = Math.abs(t[1] - t[0]);
   const deep = Math.abs(n[1] - n[0]);
-  const size: [number, number, number] = f.dir.x !== 0 ? [along, y[1] - y[0], deep] : [deep, y[1] - y[0], along];
+  const size: [number, number, number] =
+    f.dir.x !== 0 ? [along, y[1] - y[0], deep] : [deep, y[1] - y[0], along];
   return (
     <mesh position={[c.x, (y[0] + y[1]) / 2, c.y]} material={material} castShadow={shadow}>
       <boxGeometry args={size} />
@@ -114,7 +122,17 @@ function WallBox({
   );
 }
 
-function OpeningMesh({ f, o, wm, glass }: { f: WallFrame; o: Opening; wm: WallMaterials; glass: THREE.Material }) {
+function OpeningMesh({
+  f,
+  o,
+  wm,
+  glass,
+}: {
+  f: WallFrame;
+  o: Opening;
+  wm: WallMaterials;
+  glass: THREE.Material;
+}) {
   const t0 = o.offset;
   const t1 = o.offset + o.width;
   const y0 = o.sillHeight;
@@ -130,7 +148,13 @@ function OpeningMesh({ f, o, wm, glass }: { f: WallFrame; o: Opening; wm: WallMa
       {o.kind === "window" ? (
         <>
           <WallBox f={f} t={[t0, t1]} y={[y0, y0 + bar]} n={[-T, 2]} material={wm.frame} />
-          <WallBox f={f} t={[t0 + bar, t1 - bar]} y={[y0 + bar, y1 - bar]} n={[-T / 2 - 0.4, -T / 2 + 0.4]} material={glass} />
+          <WallBox
+            f={f}
+            t={[t0 + bar, t1 - bar]}
+            y={[y0 + bar, y1 - bar]}
+            n={[-T / 2 - 0.4, -T / 2 + 0.4]}
+            material={glass}
+          />
         </>
       ) : (
         // Door leaf, standing open at 90° like the swing in the floor plan.
@@ -168,12 +192,24 @@ function Wall({
   const { tiled, painted, shell } = useMemo(() => {
     const cells = wallCells(f.length, room.height, own, tileH);
     return {
-      tiled: wallFaceGeometry(f, cells.filter((c) => c.tiled)),
-      painted: wallFaceGeometry(f, cells.filter((c) => !c.tiled)),
+      tiled: wallFaceGeometry(
+        f,
+        cells.filter((c) => c.tiled),
+      ),
+      painted: wallFaceGeometry(
+        f,
+        cells.filter((c) => !c.tiled),
+      ),
       shell: wallCells(f.length, room.height, own, room.height),
     };
   }, [f, own, room.height, tileH]);
-  useEffect(() => () => { tiled.dispose(); painted.dispose(); }, [tiled, painted]);
+  useEffect(
+    () => () => {
+      tiled.dispose();
+      painted.dispose();
+    },
+    [tiled, painted],
+  );
 
   return (
     <group ref={groupRef}>
@@ -183,7 +219,10 @@ function Wall({
         <WallBox
           key={`${c.t0}-${c.y0}`}
           f={f}
-          t={[c.t0 - (c.t0 === 0 ? WALL_THICKNESS : 0), c.t1 + (c.t1 === f.length ? WALL_THICKNESS : 0)]}
+          t={[
+            c.t0 - (c.t0 === 0 ? WALL_THICKNESS : 0),
+            c.t1 + (c.t1 === f.length ? WALL_THICKNESS : 0),
+          ]}
           y={[c.y0, c.y1]}
           n={[-WALL_THICKNESS, -0.15]}
           material={wm.shell}
@@ -196,21 +235,52 @@ function Wall({
   );
 }
 
-function ProductMesh({ product, mats }: { product: PlacedProduct; mats: SceneMaterials }) {
+function ProductMesh({
+  product,
+  mats,
+  design,
+  catalog,
+}: {
+  product: PlacedProduct;
+  mats: SceneMaterials;
+  design: Design;
+  catalog: CatalogItem[];
+}) {
   const def = productType(product.typeId);
   if (!def) return null;
   // EXTENSION POINT: when def.modelUrl (or the linked catalogue item's modelUrl)
   // is set, load that GLB here, scale it to width × height × depth and render
   // it instead of the parametric shape.
   const Shape = def.Render3D;
+  const fitting = (design.fittings ?? []).find((f) => f.attachedToProductId === product.id);
+  const item = catalog.find((c) => c.id === fitting?.catalogItemId);
   return (
-    <group position={[product.x, product.elevation, product.y]} rotation={[0, (-product.rotation * Math.PI) / 180, 0]}>
-      <Shape w={product.width} d={product.depth} h={product.height} product={product} mats={mats} />
+    <group
+      position={[product.x, product.elevation, product.y]}
+      rotation={[0, (-product.rotation * Math.PI) / 180, 0]}
+    >
+      <Shape
+        w={product.width}
+        d={product.depth}
+        h={product.height}
+        product={product}
+        mats={mats}
+        hideDefaultTap={!!item}
+      />
+      {item && fitting && (
+        <FittingMesh
+          item={item}
+          product={product}
+          finishes={design.finishes}
+          roomHeight={design.room.height}
+          quantity={fitting.quantity}
+        />
+      )}
     </group>
   );
 }
 
-function RoomScene({ design }: { design: Design }) {
+function RoomScene({ design, catalog }: { design: Design; catalog: CatalogItem[] }) {
   const { room, finishes } = design;
   const mats = useDisposable(() => createSceneMaterials(finishes), disposeMaterials, [
     finishes.sanitair,
@@ -223,9 +293,21 @@ function RoomScene({ design }: { design: Design }) {
       const floor = makeTileTexture(finishes.floor);
       const wall = makeTileTexture(finishes.wall);
       return {
-        floor: new THREE.MeshStandardMaterial({ map: floor.texture, roughness: floor.roughness, side: THREE.DoubleSide }),
-        wallTile: new THREE.MeshStandardMaterial({ map: wall.texture, roughness: wall.roughness, side: THREE.DoubleSide }),
-        paint: new THREE.MeshStandardMaterial({ color: "#f4f2ee", roughness: 0.95, side: THREE.DoubleSide }),
+        floor: new THREE.MeshStandardMaterial({
+          map: floor.texture,
+          roughness: floor.roughness,
+          side: THREE.DoubleSide,
+        }),
+        wallTile: new THREE.MeshStandardMaterial({
+          map: wall.texture,
+          roughness: wall.roughness,
+          side: THREE.DoubleSide,
+        }),
+        paint: new THREE.MeshStandardMaterial({
+          color: "#f4f2ee",
+          roughness: 0.95,
+          side: THREE.DoubleSide,
+        }),
         shell: new THREE.MeshStandardMaterial({ color: "#e7e3dc", roughness: 0.95 }),
         frame: new THREE.MeshStandardMaterial({ color: "#f5f4f1", roughness: 0.5 }),
       };
@@ -300,7 +382,7 @@ function RoomScene({ design }: { design: Design }) {
         />
       ))}
       {design.products.map((p) => (
-        <ProductMesh key={p.id} product={p} mats={mats} />
+        <ProductMesh key={p.id} product={p} mats={mats} design={design} catalog={catalog} />
       ))}
     </>
   );
@@ -326,12 +408,13 @@ function FitCamera({ radius, target }: { radius: number; target: [number, number
 
 export interface Scene3DProps {
   design: Design;
+  catalog?: CatalogItem[];
   /** Receives the WebGL canvas, for PNG export and printing. */
   canvasRef?: MutableRefObject<HTMLCanvasElement | null>;
   className?: string;
 }
 
-export function Scene3D({ design, canvasRef, className }: Scene3DProps) {
+export function Scene3D({ design, catalog = [], canvasRef, className }: Scene3DProps) {
   const { room } = design;
   const wrapper = useRef<HTMLDivElement>(null);
   const span = Math.max(room.length, room.width, room.height);
@@ -377,13 +460,38 @@ export function Scene3D({ design, canvasRef, className }: Scene3DProps) {
         />
         <Environment resolution={256}>
           <color attach="background" args={["#b4afa7"]} />
-          <Lightformer intensity={2.2} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[12, 12, 1]} />
-          <Lightformer intensity={1.2} color="#fff4e6" position={[-6, 2, 2]} rotation-y={Math.PI / 2} scale={[10, 4, 1]} />
-          <Lightformer intensity={1} color="#e6f2f4" position={[6, 2, -2]} rotation-y={-Math.PI / 2} scale={[10, 4, 1]} />
-          <Lightformer intensity={0.8} position={[0, 2, 7]} rotation-y={Math.PI} scale={[10, 4, 1]} />
+          <Lightformer
+            intensity={2.2}
+            position={[0, 6, 0]}
+            rotation-x={Math.PI / 2}
+            scale={[12, 12, 1]}
+          />
+          <Lightformer
+            intensity={1.2}
+            color="#fff4e6"
+            position={[-6, 2, 2]}
+            rotation-y={Math.PI / 2}
+            scale={[10, 4, 1]}
+          />
+          <Lightformer
+            intensity={1}
+            color="#e6f2f4"
+            position={[6, 2, -2]}
+            rotation-y={-Math.PI / 2}
+            scale={[10, 4, 1]}
+          />
+          <Lightformer
+            intensity={0.8}
+            position={[0, 2, 7]}
+            rotation-y={Math.PI}
+            scale={[10, 4, 1]}
+          />
         </Environment>
-        <RoomScene design={design} />
-        <FitCamera radius={0.46 * Math.hypot(room.length, room.width, room.height)} target={target} />
+        <RoomScene design={design} catalog={catalog} />
+        <FitCamera
+          radius={0.46 * Math.hypot(room.length, room.width, room.height)}
+          target={target}
+        />
         <OrbitControls
           makeDefault
           target={target}

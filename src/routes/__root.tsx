@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
+import { catalogRepository } from "@/lib/storage";
 
 function NotFoundComponent() {
   return (
@@ -83,10 +84,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "BadkamerSchets – snel een badkamer schetsen" },
-      { name: "description", content: "Schets in een paar minuten een badkamer met plattegrond, 3D-weergave en prijsindicatie." },
+      {
+        name: "description",
+        content:
+          "Schets in een paar minuten een badkamer met plattegrond, 3D-weergave en prijsindicatie.",
+      },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "BadkamerSchets" },
-      { property: "og:description", content: "Schets in een paar minuten een badkamer met plattegrond, 3D-weergave en prijsindicatie." },
+      {
+        property: "og:description",
+        content:
+          "Schets in een paar minuten een badkamer met plattegrond, 3D-weergave en prijsindicatie.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
@@ -127,6 +136,12 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => {
+    void queryClient.prefetchQuery({
+      queryKey: ["catalog"],
+      queryFn: () => catalogRepository.list(),
+    });
+  }, [queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>

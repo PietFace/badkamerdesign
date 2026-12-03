@@ -1,4 +1,6 @@
 import type { CatalogItem } from "./types";
+import { KRAAN_CATEGORIES } from "./may-catalog";
+import { KRAAN_FINISHES } from "./finishes";
 
 export const CSV_COLUMNS = [
   "naam",
@@ -10,9 +12,18 @@ export const CSV_COLUMNS = [
   "prijs",
   "url",
   "notities",
+  "kind",
+  "categorie",
+  "serie",
+  "kleur",
+  "bron",
+  "bronDatum",
+  "importSet",
+  "id",
 ] as const;
 
-const quote = (value: string) => (/[";\n\r,]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
+const quote = (value: string) =>
+  /[";\n\r,]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 
 /** Semicolon separated with decimal comma, which is what Dutch Excel opens directly. */
 export function catalogToCsv(items: CatalogItem[]): string {
@@ -27,6 +38,14 @@ export function catalogToCsv(items: CatalogItem[]): string {
       i.prijs.toFixed(2).replace(".", ","),
       i.url,
       i.notities,
+      i.kind ?? "product",
+      i.categorie ?? "",
+      i.serie ?? "",
+      i.kleur ?? "",
+      i.bron ?? "",
+      i.bronDatum ?? "",
+      i.importSet ?? "",
+      i.id,
     ]
       .map(quote)
       .join(";"),
@@ -40,7 +59,7 @@ function splitRows(text: string, sep: string): string[][] {
   let cell = "";
   let quoted = false;
   for (let i = 0; i < text.length; i++) {
-    const ch = text[i]!;
+    const ch = text[i] ?? "";
     if (quoted) {
       if (ch === '"' && text[i + 1] === '"') {
         cell += '"';
@@ -77,7 +96,7 @@ function parseNumber(value: string): number {
 }
 
 export interface CsvImportResult {
-  items: Omit<CatalogItem, "id">[];
+  items: (Omit<CatalogItem, "id"> & { id?: string })[];
   skipped: number;
 }
 
@@ -95,22 +114,39 @@ export function parseCatalogCsv(
   const rows = splitRows(clean, sep);
   const header = (rows[0] ?? []).map((h) => h.trim().toLowerCase());
   const col = (row: string[], name: string) => (row[header.indexOf(name)] ?? "").trim();
-  const items: Omit<CatalogItem, "id">[] = [];
+  const items: (Omit<CatalogItem, "id"> & { id?: string })[] = [];
   let skipped = 0;
   for (const row of rows.slice(1)) {
     const naam = col(row, "naam");
-    const typeId = resolveType(col(row, "type"));
+    const kind = col(row, "kind") === "kraan" ? "kraan" : "product";
+    const typeId = kind === "kraan" ? "kraan" : resolveType(col(row, "type"));
     if (!naam || !typeId) {
       skipped++;
       continue;
     }
+    const categorie = KRAAN_CATEGORIES.find((c) => c === col(row, "categorie"));
+    const kleur = KRAAN_FINISHES.find((c) => c.id === col(row, "kleur"))?.id;
     items.push({
       naam,
       typeId,
+      kind,
+      ...(col(row, "id") ? { id: col(row, "id") } : {}),
+      ...(categorie ? { categorie } : {}),
+      ...(col(row, "serie") === "Forma"
+        ? { serie: "Forma" as const }
+        : col(row, "serie") === "Stilo"
+          ? { serie: "Stilo" as const }
+          : kind === "kraan"
+            ? { serie: null }
+            : {}),
+      ...(kleur ? { kleur } : {}),
+      ...(col(row, "bron") ? { bron: col(row, "bron") } : {}),
+      ...(col(row, "brondatum") ? { bronDatum: col(row, "brondatum") } : {}),
+      ...(col(row, "importset") ? { importSet: col(row, "importset") } : {}),
       merk: col(row, "merk"),
-      breedte: parseNumber(col(row, "breedte")),
-      diepte: parseNumber(col(row, "diepte")),
-      hoogte: parseNumber(col(row, "hoogte")),
+      breedte: kind === "kraan" ? 0 : parseNumber(col(row, "breedte")),
+      diepte: kind === "kraan" ? 0 : parseNumber(col(row, "diepte")),
+      hoogte: kind === "kraan" ? 0 : parseNumber(col(row, "hoogte")),
       prijs: parseNumber(col(row, "prijs")),
       url: col(row, "url"),
       notities: col(row, "notities"),

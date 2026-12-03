@@ -19,15 +19,25 @@ const def: ProductTypeDef = {
       <line className="plan-glassline" x1={-w / 2} y1={d / 2 - 1} x2={w / 2} y2={d / 2 - 1} />
     </g>
   ),
-  Render3D: ({ w, d, h, mats }) => (
+  Render3D: ({ w, d, h, mats, hideDefaultTap }) => (
     <group>
       <Box size={[w, 0.5, d]} position={[0, 0.3, 0]} material={mats.showerFloor} shadow={false} />
-      <Box size={[w * 0.5, 0.5, 6]} position={[0, 0.5, -d / 2 + 7]} material={mats.kraan} shadow={false} />
-      <Box size={[w, h, 0.8]} position={[0, h / 2, d / 2 - 0.4]} material={mats.glass} shadow={false} />
+      <Box
+        size={[w * 0.5, 0.5, 6]}
+        position={[0, 0.5, -d / 2 + 7]}
+        material={mats.kraan}
+        shadow={false}
+      />
+      <Box
+        size={[w, h, 0.8]}
+        position={[0, h / 2, d / 2 - 0.4]}
+        material={mats.glass}
+        shadow={false}
+      />
       <Box size={[w, 1.5, 1.6]} position={[0, h, d / 2 - 0.4]} material={mats.kraan} />
       <Box size={[w, 1.5, 1.6]} position={[0, 0.75, d / 2 - 0.4]} material={mats.kraan} />
       <Box size={[1.5, 1.5, d]} position={[0, h - 4, 0]} material={mats.kraan} />
-      <RainShower d={d} mats={mats} />
+      {!hideDefaultTap && <RainShower d={d} mats={mats} />}
     </group>
   ),
 };

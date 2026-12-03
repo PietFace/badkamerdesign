@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,6 +28,7 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 ## Project rules (BadkamerSchets)
@@ -40,3 +42,5 @@ use the editor.
 - Design changes go through `useEditorStore.apply` with pure functions from `src/domain/design-ops.ts`; drags call `checkpoint()` once and then `apply(..., { history: false })`. Why: keeps undo/redo correct.
 - Routes that import the product registry or the 3D scene use `ssr: false`. Why: they need WebGL and browser storage.
 - Future integrations live in `src/integrations/<name>/` (see the READMEs there). Why: agreed extension points for room scans and AI visuals.
+- Bundled tap catalogues expand in pure domain adapters; import markers are owned by the catalogue repository and survive item deletion. Why: repeatable imports without resurrecting deleted items.
+- Design fittings reference catalogue variants separately from placed room products, and host shapes suppress their default tap when a fitting-specific scene shape exists. Why: accurate pricing and geometry without introducing zero-sized placed products.

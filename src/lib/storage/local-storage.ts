@@ -1,9 +1,12 @@
 import { createSampleDesign, SAMPLE_CATALOG } from "@/domain/sample";
 import type { CatalogItem, Design } from "@/domain/types";
 import type { CatalogRepository, DesignRepository } from "./types";
+import { migrateDesign } from "@/domain/design-ops";
+import { MAY_IMPORT_SET, mergeMayCatalog } from "@/domain/may-catalog";
 
 const DESIGNS_KEY = "badkamerschets.designs.v1";
 const CATALOG_KEY = "badkamerschets.catalog.v1";
+const IMPORTS_KEY = "badkamerschets.catalog.imports.v1";
 
 function read<T>(key: string): T | null {
   if (typeof localStorage === "undefined") return null;
@@ -24,7 +27,7 @@ function write(key: string, value: unknown): void {
 export class LocalStorageRepository implements DesignRepository {
   private all(): Design[] {
     const stored = read<Design[]>(DESIGNS_KEY);
-    if (stored) return stored;
+    if (stored) return stored.map(migrateDesign);
     const seeded = [createSampleDesign()];
     write(DESIGNS_KEY, seeded);
     return seeded;
@@ -57,9 +60,13 @@ export class LocalStorageRepository implements DesignRepository {
 export class LocalStorageCatalogRepository implements CatalogRepository {
   async list(): Promise<CatalogItem[]> {
     const stored = read<CatalogItem[]>(CATALOG_KEY);
-    if (stored) return stored;
-    write(CATALOG_KEY, SAMPLE_CATALOG);
-    return SAMPLE_CATALOG;
+    const imports = read<string[]>(IMPORTS_KEY) ?? [];
+    const items = stored ?? SAMPLE_CATALOG;
+    if (imports.includes(MAY_IMPORT_SET)) return items;
+    const merged = mergeMayCatalog(items);
+    write(CATALOG_KEY, merged);
+    write(IMPORTS_KEY, [...imports, MAY_IMPORT_SET]);
+    return merged;
   }
 
   async saveAll(items: CatalogItem[]): Promise<void> {

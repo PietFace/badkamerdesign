@@ -11,12 +11,13 @@ export const jsonExporter: Exporter = {
   extension: "json",
   async run(design, { catalog }) {
     const linked = new Set(design.products.map((p) => p.catalogItemId).filter(Boolean));
+    for (const fitting of design.fittings ?? []) linked.add(fitting.catalogItemId);
     const payload = {
       format: JSON_FORMAT,
       version: JSON_VERSION,
       units: "cm",
       exportedAt: new Date().toISOString(),
-      design,
+      design: { ...design, fittings: design.fittings ?? [] },
       catalogItems: catalog.filter((c) => linked.has(c.id)),
     };
     return {

@@ -17,11 +17,19 @@ const def: ProductTypeDef = {
       <circle cx={w / 2 - 22} cy={0} r={2.5} />
     </g>
   ),
-  Render3D: ({ w, d, h, mats }) => (
+  Render3D: ({ w, d, h, mats, hideDefaultTap }) => (
     <group>
       <RBox size={[w, h, d]} position={[0, h / 2, 0]} radius={2.5} material={mats.sanitair} />
-      <RBox size={[w - 14, 0.6, d - 14]} position={[0, h + 0.1, 0]} radius={0.25} material={mats.inset} shadow={false} />
-      <Tap position={[0, h, -d / 2 + 3.5]} mats={mats} height={12} reach={14} />
+      <RBox
+        size={[w - 14, 0.6, d - 14]}
+        position={[0, h + 0.1, 0]}
+        radius={0.25}
+        material={mats.inset}
+        shadow={false}
+      />
+      {!hideDefaultTap && (
+        <Tap position={[0, h, -d / 2 + 3.5]} mats={mats} height={12} reach={14} />
+      )}
     </group>
   ),
 };

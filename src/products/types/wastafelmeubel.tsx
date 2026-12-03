@@ -33,20 +33,41 @@ const def: ProductTypeDef = {
       ))}
     </g>
   ),
-  Render3D: ({ w, d, h, product, mats }) => {
+  Render3D: ({ w, d, h, product, mats, hideDefaultTap }) => {
     const cabinet = h - 6;
     return (
       <group>
-        <RBox size={[w, cabinet, d - 1]} position={[0, cabinet / 2, -0.5]} radius={0.8} material={mats.meubel} />
-        <Box size={[w - 1, 0.5, 0.4]} position={[0, cabinet / 2, d / 2 - 0.9]} material={mats.dark} shadow={false} />
+        <RBox
+          size={[w, cabinet, d - 1]}
+          position={[0, cabinet / 2, -0.5]}
+          radius={0.8}
+          material={mats.meubel}
+        />
+        <Box
+          size={[w - 1, 0.5, 0.4]}
+          position={[0, cabinet / 2, d / 2 - 0.9]}
+          material={mats.dark}
+          shadow={false}
+        />
         {[0.75, 0.25].map((f) => (
-          <Box key={f} size={[w * 0.3, 1, 1.4]} position={[0, cabinet * f, d / 2 - 0.2]} material={mats.kraan} />
+          <Box
+            key={f}
+            size={[w * 0.3, 1, 1.4]}
+            position={[0, cabinet * f, d / 2 - 0.2]}
+            material={mats.kraan}
+          />
         ))}
         <RBox size={[w + 1, 6, d]} position={[0, h - 3, 0]} radius={1.2} material={mats.sanitair} />
         {basins(w, product.variant).map((b) => (
           <group key={b.cx}>
-            <RBox size={[b.bw, 0.6, d - 17]} position={[b.cx, h + 0.1, 2.5]} radius={0.25} material={mats.inset} shadow={false} />
-            <Tap position={[b.cx, h, -d / 2 + 5.5]} mats={mats} />
+            <RBox
+              size={[b.bw, 0.6, d - 17]}
+              position={[b.cx, h + 0.1, 2.5]}
+              radius={0.25}
+              material={mats.inset}
+              shadow={false}
+            />
+            {!hideDefaultTap && <Tap position={[b.cx, h, -d / 2 + 5.5]} mats={mats} />}
           </group>
         ))}
       </group>

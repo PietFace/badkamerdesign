@@ -15,14 +15,21 @@ import {
   updateOpening,
   updateProduct,
 } from "@/domain/design-ops";
-import { KRAAN_FINISHES, MEUBEL_FINISHES, SANITAIR_FINISHES, TILE_PRESETS, TILE_SIZES } from "@/domain/finishes";
-import { CONFLICT_LABELS, WALL_IDS, WALL_LABELS, wallFrame, type ConflictKind } from "@/domain/geometry";
+import { MEUBEL_FINISHES, SANITAIR_FINISHES, TILE_PRESETS, TILE_SIZES } from "@/domain/finishes";
+import {
+  CONFLICT_LABELS,
+  WALL_IDS,
+  WALL_LABELS,
+  wallFrame,
+  type ConflictKind,
+} from "@/domain/geometry";
 import { computePrice, formatEuro, formatM2 } from "@/domain/pricing";
 import type { CatalogItem, Design, Opening, PlacedProduct, TileFinish } from "@/domain/types";
 import { productType, sizeFromCatalog, typeLabel } from "@/products/registry";
 import { useEditorStore } from "@/store/editor-store";
 import { NumberField, Section, Segmented, SelectField, TextField } from "./fields";
 import { cn } from "@/lib/utils";
+import { AttachedFittingPanel, GlobalTapColour, LooseFittingsPanel } from "./FittingPicker";
 
 const useApply = () => useEditorStore((s) => s.apply);
 
@@ -43,7 +50,7 @@ export function ProductPanel({
   const select = useEditorStore((s) => s.select);
   const def = productType(product.typeId);
   if (!def) return null;
-  const options = catalog.filter((c) => c.typeId === product.typeId);
+  const options = catalog.filter((c) => c.kind !== "kraan" && c.typeId === product.typeId);
   const linked = options.find((c) => c.id === product.catalogItemId);
   const resize = (patch: Parameters<typeof resizeProduct>[2], key: string) =>
     apply((d) => resizeProduct(d, product.id, patch), { coalesce: `${product.id}-${key}` });
@@ -52,7 +59,10 @@ export function ProductPanel({
     <div>
       <Section title={def.label}>
         {conflicts.length > 0 && (
-          <div role="alert" className="flex gap-2 rounded-md border border-plan-warn/40 bg-plan-warn/10 p-3 text-sm font-medium text-foreground">
+          <div
+            role="alert"
+            className="flex gap-2 rounded-md border border-plan-warn/40 bg-plan-warn/10 p-3 text-sm font-medium text-foreground"
+          >
             <TriangleAlert className="mt-0.5 size-4 shrink-0 text-plan-warn" />
             <ul className="space-y-0.5">
               {conflicts.map((c) => (
@@ -62,7 +72,11 @@ export function ProductPanel({
           </div>
         )}
         <div className="grid grid-cols-3 gap-1.5">
-          <Button variant="outline" className="h-11 px-2" onClick={() => apply((d) => rotateProduct(d, product.id))}>
+          <Button
+            variant="outline"
+            className="h-11 px-2"
+            onClick={() => apply((d) => rotateProduct(d, product.id))}
+          >
             <RotateCw /> Draai
           </Button>
           <Button
@@ -116,7 +130,12 @@ export function ProductPanel({
               <span className="truncate">Afmetingen uit catalogus</span>
             </span>
             {linked.url && (
-              <a href={linked.url} target="_blank" rel="noreferrer" className="flex shrink-0 items-center gap-1 font-semibold text-primary hover:underline">
+              <a
+                href={linked.url}
+                target="_blank"
+                rel="noreferrer"
+                className="flex shrink-0 items-center gap-1 font-semibold text-primary hover:underline"
+              >
                 Link <ExternalLink className="size-3.5" />
               </a>
             )}
@@ -134,6 +153,7 @@ export function ProductPanel({
         )}
       </Section>
 
+      <AttachedFittingPanel design={design} product={product} catalog={catalog} />
       <Section title="Afmetingen">
         {def.variants && (
           <Segmented
@@ -157,9 +177,31 @@ export function ProductPanel({
             onChange={(width) => apply((d) => resizeProduct(d, product.id, { width }))}
           />
         )}
-        <NumberField label="Breedte" value={product.width} min={def.ranges.width[0]} max={def.ranges.width[1]} disabled={!!linked} onChange={(width) => resize({ width }, "w")} />
-        <NumberField label="Diepte" value={product.depth} min={def.ranges.depth[0]} max={def.ranges.depth[1]} step={1} disabled={!!linked} onChange={(depth) => resize({ depth }, "d")} />
-        <NumberField label="Hoogte" value={product.height} min={def.ranges.height[0]} max={def.ranges.height[1]} disabled={!!linked} onChange={(height) => resize({ height }, "h")} />
+        <NumberField
+          label="Breedte"
+          value={product.width}
+          min={def.ranges.width[0]}
+          max={def.ranges.width[1]}
+          disabled={!!linked}
+          onChange={(width) => resize({ width }, "w")}
+        />
+        <NumberField
+          label="Diepte"
+          value={product.depth}
+          min={def.ranges.depth[0]}
+          max={def.ranges.depth[1]}
+          step={1}
+          disabled={!!linked}
+          onChange={(depth) => resize({ depth }, "d")}
+        />
+        <NumberField
+          label="Hoogte"
+          value={product.height}
+          min={def.ranges.height[0]}
+          max={def.ranges.height[1]}
+          disabled={!!linked}
+          onChange={(height) => resize({ height }, "h")}
+        />
         {def.wallMounted && (
           <NumberField
             label="Montagehoogte (onderkant)"
@@ -213,8 +255,20 @@ export function OpeningPanel({ design, opening }: { design: Design; opening: Ope
           max={f.length - opening.width}
           onChange={(offset) => set({ offset }, "o")}
         />
-        <NumberField label="Breedte" value={opening.width} min={30} max={f.length} onChange={(width) => set({ width }, "w")} />
-        <NumberField label="Hoogte" value={opening.height} min={20} max={design.room.height - opening.sillHeight} onChange={(height) => set({ height }, "h")} />
+        <NumberField
+          label="Breedte"
+          value={opening.width}
+          min={30}
+          max={f.length}
+          onChange={(width) => set({ width }, "w")}
+        />
+        <NumberField
+          label="Hoogte"
+          value={opening.height}
+          min={20}
+          max={design.room.height - opening.sillHeight}
+          onChange={(height) => set({ height }, "h")}
+        />
         {opening.kind === "window" ? (
           <NumberField
             label="Borstwering (hoogte onderkant)"
@@ -241,7 +295,9 @@ export function OpeningPanel({ design, opening }: { design: Design; opening: Ope
                 { value: "in", label: "Naar binnen" },
                 { value: "uit", label: "Naar buiten" },
               ]}
-              onChange={(v) => apply((d) => updateOpening(d, opening.id, { opensInward: v === "in" }))}
+              onChange={(v) =>
+                apply((d) => updateOpening(d, opening.id, { opensInward: v === "in" }))
+              }
             />
           </>
         )}
@@ -267,14 +323,46 @@ export function RoomPanel({ design }: { design: Design }) {
   return (
     <div>
       <Section title="Klant">
-        <TextField label="Naam ontwerp" value={design.naam} onChange={(naam) => meta({ naam }, "naam")} />
-        <TextField label="Klantnaam" value={design.klantnaam} placeholder="Bijv. Fam. Jansen" onChange={(klantnaam) => meta({ klantnaam }, "klant")} />
-        <TextField label="Adres" value={design.adres} placeholder="Straat en plaats" onChange={(adres) => meta({ adres }, "adres")} />
+        <TextField
+          label="Naam ontwerp"
+          value={design.naam}
+          onChange={(naam) => meta({ naam }, "naam")}
+        />
+        <TextField
+          label="Klantnaam"
+          value={design.klantnaam}
+          placeholder="Bijv. Fam. Jansen"
+          onChange={(klantnaam) => meta({ klantnaam }, "klant")}
+        />
+        <TextField
+          label="Adres"
+          value={design.adres}
+          placeholder="Straat en plaats"
+          onChange={(adres) => meta({ adres }, "adres")}
+        />
       </Section>
       <Section title="Ruimte">
-        <NumberField label="Lengte" value={design.room.length} min={80} max={1000} onChange={(length) => apply((d) => setRoom(d, { length }), { coalesce: "room-l" })} />
-        <NumberField label="Breedte" value={design.room.width} min={80} max={1000} onChange={(width) => apply((d) => setRoom(d, { width }), { coalesce: "room-w" })} />
-        <NumberField label="Hoogte" value={design.room.height} min={200} max={400} onChange={(height) => apply((d) => setRoom(d, { height }), { coalesce: "room-h" })} />
+        <NumberField
+          label="Lengte"
+          value={design.room.length}
+          min={80}
+          max={1000}
+          onChange={(length) => apply((d) => setRoom(d, { length }), { coalesce: "room-l" })}
+        />
+        <NumberField
+          label="Breedte"
+          value={design.room.width}
+          min={80}
+          max={1000}
+          onChange={(width) => apply((d) => setRoom(d, { width }), { coalesce: "room-w" })}
+        />
+        <NumberField
+          label="Hoogte"
+          value={design.room.height}
+          min={200}
+          max={400}
+          onChange={(height) => apply((d) => setRoom(d, { height }), { coalesce: "room-h" })}
+        />
       </Section>
       <Section title="Deuren en ramen">
         <div className="grid grid-cols-2 gap-1.5">
@@ -299,11 +387,15 @@ export function RoomPanel({ design }: { design: Design }) {
                 <span className="truncate font-semibold text-foreground">
                   {o.kind === "door" ? "Deur" : "Raam"} {o.width} cm
                 </span>
-                <span className="shrink-0 text-xs text-muted-foreground">{WALL_LABELS[o.wall]}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {WALL_LABELS[o.wall]}
+                </span>
               </button>
             </li>
           ))}
-          {design.openings.length === 0 && <li className="text-sm text-muted-foreground">Nog geen deur of raam.</li>}
+          {design.openings.length === 0 && (
+            <li className="text-sm text-muted-foreground">Nog geen deur of raam.</li>
+          )}
         </ul>
       </Section>
     </div>
@@ -312,7 +404,17 @@ export function RoomPanel({ design }: { design: Design }) {
 
 /* -------------------------------------------------------------- finishes */
 
-function TileEditor({ title, finish, onChange, children }: { title: string; finish: TileFinish; onChange(f: TileFinish): void; children?: React.ReactNode }) {
+function TileEditor({
+  title,
+  finish,
+  onChange,
+  children,
+}: {
+  title: string;
+  finish: TileFinish;
+  onChange(f: TileFinish): void;
+  children?: React.ReactNode;
+}) {
   return (
     <Section title={title}>
       <div role="group" aria-label={`${title} kleur`} className="grid grid-cols-3 gap-1.5">
@@ -329,8 +431,13 @@ function TileEditor({ title, finish, onChange, children }: { title: string; fini
                 active ? "border-primary ring-1 ring-primary" : "border-border bg-card",
               )}
             >
-              <span className="size-6 rounded-sm border border-border" style={{ backgroundColor: p.color }} />
-              <span className="text-[11px] font-semibold leading-tight text-foreground">{p.label}</span>
+              <span
+                className="size-6 rounded-sm border border-border"
+                style={{ backgroundColor: p.color }}
+              />
+              <span className="text-[11px] font-semibold leading-tight text-foreground">
+                {p.label}
+              </span>
             </button>
           );
         })}
@@ -355,14 +462,21 @@ function TileEditor({ title, finish, onChange, children }: { title: string; fini
   );
 }
 
-export function FinishPanel({ design }: { design: Design }) {
+export function FinishPanel({ design, catalog }: { design: Design; catalog: CatalogItem[] }) {
   const apply = useApply();
   const f = design.finishes;
   const set = (patch: Partial<Design["finishes"]>, key?: string) =>
-    apply((d) => ({ ...d, finishes: { ...d.finishes, ...patch } }), key ? { coalesce: key } : undefined);
+    apply(
+      (d) => ({ ...d, finishes: { ...d.finishes, ...patch } }),
+      key ? { coalesce: key } : undefined,
+    );
   return (
     <div>
-      <TileEditor title="Vloertegel" finish={f.floor} onChange={(floor) => set({ floor }, "fin-floor")} />
+      <TileEditor
+        title="Vloertegel"
+        finish={f.floor}
+        onChange={(floor) => set({ floor }, "fin-floor")}
+      />
       <TileEditor title="Wandtegel" finish={f.wall} onChange={(wall) => set({ wall }, "fin-wall")}>
         <Segmented
           label="Tegelhoogte"
@@ -375,9 +489,19 @@ export function FinishPanel({ design }: { design: Design }) {
         />
       </TileEditor>
       <Section title="Producten">
-        <Segmented label="Sanitair" value={f.sanitair} options={SANITAIR_FINISHES.map((x) => ({ value: x.id, label: x.label, swatch: x.color }))} onChange={(sanitair) => set({ sanitair })} />
-        <Segmented label="Meubel" value={f.meubel} options={MEUBEL_FINISHES.map((x) => ({ value: x.id, label: x.label, swatch: x.color }))} onChange={(meubel) => set({ meubel })} />
-        <Segmented label="Kraan" value={f.kraan} options={KRAAN_FINISHES.map((x) => ({ value: x.id, label: x.label, swatch: x.color }))} onChange={(kraan) => set({ kraan })} />
+        <Segmented
+          label="Sanitair"
+          value={f.sanitair}
+          options={SANITAIR_FINISHES.map((x) => ({ value: x.id, label: x.label, swatch: x.color }))}
+          onChange={(sanitair) => set({ sanitair })}
+        />
+        <Segmented
+          label="Meubel"
+          value={f.meubel}
+          options={MEUBEL_FINISHES.map((x) => ({ value: x.id, label: x.label, swatch: x.color }))}
+          onChange={(meubel) => set({ meubel })}
+        />
+        <GlobalTapColour design={design} catalog={catalog} />
       </Section>
     </div>
   );
@@ -389,32 +513,64 @@ export function PricePanel({ design, catalog }: { design: Design; catalog: Catal
   const apply = useApply();
   const summary = computePrice(design, catalog, typeLabel);
   const set = (patch: Partial<Design["pricing"]>, key?: string) =>
-    apply((d) => ({ ...d, pricing: { ...d.pricing, ...patch } }), key ? { coalesce: key } : undefined);
+    apply(
+      (d) => ({ ...d, pricing: { ...d.pricing, ...patch } }),
+      key ? { coalesce: key } : undefined,
+    );
   const p = design.pricing;
   return (
     <div>
       <Section title="Prijsindicatie">
         <PriceTable summary={summary} />
       </Section>
+      <LooseFittingsPanel design={design} catalog={catalog} />
       <Section title="Tegels">
         <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-medium text-foreground">
           Tegels meerekenen
-          <Switch checked={p.includeTiles} onCheckedChange={(includeTiles) => set({ includeTiles })} />
+          <Switch
+            checked={p.includeTiles}
+            onCheckedChange={(includeTiles) => set({ includeTiles })}
+          />
         </label>
         {p.includeTiles && (
           <>
-            <NumberField label={`Vloertegel (${formatM2(summary.floorArea)})`} unit="€/m²" value={p.floorTilePrice} min={0} max={1000} onChange={(floorTilePrice) => set({ floorTilePrice }, "price-floor")} />
-            <NumberField label={`Wandtegel (${formatM2(summary.wallArea)})`} unit="€/m²" value={p.wallTilePrice} min={0} max={1000} onChange={(wallTilePrice) => set({ wallTilePrice }, "price-wall")} />
+            <NumberField
+              label={`Vloertegel (${formatM2(summary.floorArea)})`}
+              unit="€/m²"
+              value={p.floorTilePrice}
+              min={0}
+              max={1000}
+              onChange={(floorTilePrice) => set({ floorTilePrice }, "price-floor")}
+            />
+            <NumberField
+              label={`Wandtegel (${formatM2(summary.wallArea)})`}
+              unit="€/m²"
+              value={p.wallTilePrice}
+              min={0}
+              max={1000}
+              onChange={(wallTilePrice) => set({ wallTilePrice }, "price-wall")}
+            />
           </>
         )}
       </Section>
       <Section title="Arbeid">
         <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-medium text-foreground">
           Arbeid meerekenen
-          <Switch checked={p.includeLabour} onCheckedChange={(includeLabour) => set({ includeLabour })} />
+          <Switch
+            checked={p.includeLabour}
+            onCheckedChange={(includeLabour) => set({ includeLabour })}
+          />
         </label>
         {p.includeLabour && (
-          <NumberField label="Vast bedrag" unit="€" step={100} value={p.labour} min={0} max={1000000} onChange={(labour) => set({ labour }, "price-labour")} />
+          <NumberField
+            label="Vast bedrag"
+            unit="€"
+            step={100}
+            value={p.labour}
+            min={0}
+            max={1000000}
+            onChange={(labour) => set({ labour }, "price-labour")}
+          />
         )}
       </Section>
     </div>

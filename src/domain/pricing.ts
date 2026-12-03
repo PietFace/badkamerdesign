@@ -1,9 +1,10 @@
 import { floorAreaM2, wallTileAreaM2 } from "./geometry";
 import type { CatalogItem, Design } from "./types";
+import { KRAAN_FINISHES } from "./finishes";
 
 export interface PriceLine {
   id: string;
-  kind: "product" | "tiles" | "labour";
+  kind: "product" | "fitting" | "tiles" | "labour";
   label: string;
   detail: string;
   /** null = no price known (product not linked to a catalogue item). */
@@ -38,6 +39,18 @@ export function computePrice(
       label: item ? item.naam : typeLabel(p.typeId),
       detail: `${item?.merk ? `${item.merk} · ` : ""}${p.width} × ${p.depth} × ${p.height} cm`,
       amount: item ? item.prijs : null,
+      url: item?.url ?? "",
+    });
+  }
+  for (const f of design.fittings ?? []) {
+    const item = catalog.find((c) => c.id === f.catalogItemId);
+    if (!item) unpriced++;
+    lines.push({
+      id: f.id,
+      kind: "fitting",
+      label: item?.naam ?? "Kraan (verwijderd uit catalogus)",
+      detail: `${f.quantity} × ${item ? formatEuro(item.prijs) : "geen prijs"}${item?.kleur ? ` · ${KRAAN_FINISHES.find((c) => c.id === item.kleur)?.label ?? item.kleur}` : ""}`,
+      amount: item ? round2(item.prijs * f.quantity) : null,
       url: item?.url ?? "",
     });
   }

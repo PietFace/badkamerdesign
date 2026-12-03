@@ -22,7 +22,10 @@ const def: ProductTypeDef = {
     product.variant === "vierkant" ? (
       <g>
         <rect className="plan-shape plan-wet" x={-w / 2} y={-d / 2} width={w} height={d} />
-        <path className="plan-glassline" d={`M ${-w / 2} ${d / 2 - 1} H ${w / 2 - 1} V ${-d / 2}`} />
+        <path
+          className="plan-glassline"
+          d={`M ${-w / 2} ${d / 2 - 1} H ${w / 2 - 1} V ${-d / 2}`}
+        />
         <circle className="plan-shape" cx={-w / 2 + 28} cy={-d / 2 + 28} r={10} />
       </g>
     ) : (
@@ -31,23 +34,45 @@ const def: ProductTypeDef = {
           className="plan-shape plan-wet"
           d={`M ${-w / 2} ${-d / 2} L ${w / 2} ${-d / 2} A ${w} ${d} 0 0 1 ${-w / 2} ${d / 2} Z`}
         />
-        <path className="plan-glassline" d={`M ${w / 2} ${-d / 2} A ${w} ${d} 0 0 1 ${-w / 2} ${d / 2}`} />
+        <path
+          className="plan-glassline"
+          d={`M ${w / 2} ${-d / 2} A ${w} ${d} 0 0 1 ${-w / 2} ${d / 2}`}
+        />
         <circle className="plan-shape" cx={-w / 2 + 28} cy={-d / 2 + 28} r={10} />
       </g>
     ),
-  Render3D: ({ w, d, h, product, mats }) => {
+  Render3D: ({ w, d, h, product, mats, hideDefaultTap }) => {
     const glassH = h - TRAY;
     const y = TRAY + glassH / 2;
     return (
       <group>
         {product.variant === "vierkant" ? (
           <>
-            <RBox size={[w, TRAY, d]} position={[0, TRAY / 2, 0]} radius={1.5} material={mats.sanitair} />
-            <Box size={[w, glassH, 0.8]} position={[0, y, d / 2 - 0.4]} material={mats.glass} shadow={false} />
-            <Box size={[0.8, glassH, d]} position={[w / 2 - 0.4, y, 0]} material={mats.glass} shadow={false} />
+            <RBox
+              size={[w, TRAY, d]}
+              position={[0, TRAY / 2, 0]}
+              radius={1.5}
+              material={mats.sanitair}
+            />
+            <Box
+              size={[w, glassH, 0.8]}
+              position={[0, y, d / 2 - 0.4]}
+              material={mats.glass}
+              shadow={false}
+            />
+            <Box
+              size={[0.8, glassH, d]}
+              position={[w / 2 - 0.4, y, 0]}
+              material={mats.glass}
+              shadow={false}
+            />
             <Box size={[w, 1.5, 1.6]} position={[0, h, d / 2 - 0.4]} material={mats.kraan} />
             <Box size={[1.6, 1.5, d]} position={[w / 2 - 0.4, h, 0]} material={mats.kraan} />
-            <Box size={[1.6, glassH, 1.6]} position={[w / 2 - 0.4, y, d / 2 - 0.4]} material={mats.kraan} />
+            <Box
+              size={[1.6, glassH, 1.6]}
+              position={[w / 2 - 0.4, y, d / 2 - 0.4]}
+              material={mats.kraan}
+            />
           </>
         ) : (
           <group position={[-w / 2, 0, -d / 2]} scale={[w, 1, d]}>
@@ -61,11 +86,19 @@ const def: ProductTypeDef = {
         )}
         {product.variant !== "vierkant" && (
           <>
-            <Box size={[1.6, glassH, 1.6]} position={[-w / 2 + 0.8, y, d / 2 - 0.8]} material={mats.kraan} />
-            <Box size={[1.6, glassH, 1.6]} position={[w / 2 - 0.8, y, -d / 2 + 0.8]} material={mats.kraan} />
+            <Box
+              size={[1.6, glassH, 1.6]}
+              position={[-w / 2 + 0.8, y, d / 2 - 0.8]}
+              material={mats.kraan}
+            />
+            <Box
+              size={[1.6, glassH, 1.6]}
+              position={[w / 2 - 0.8, y, -d / 2 + 0.8]}
+              material={mats.kraan}
+            />
           </>
         )}
-        <RainShower d={d} mats={mats} x={-w / 2 + 28} />
+        {!hideDefaultTap && <RainShower d={d} mats={mats} x={-w / 2 + 28} />}
       </group>
     );
   },

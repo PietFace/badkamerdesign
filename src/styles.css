@@ -173,24 +173,83 @@
 }
 
 /* ---------------------------------------------------------------- floor plan */
-.plan-wall { fill: var(--plan-wall); }
-.plan-floor { fill: var(--plan-floor); }
-.plan-grid { fill: none; stroke: var(--plan-grid); stroke-width: 0.3; }
-.plan-grid-strong { stroke: var(--plan-grid-strong); stroke-width: 0.5; }
-.plan-shape { fill: var(--plan-fill); stroke: var(--plan-stroke); stroke-width: 0.9; stroke-linejoin: round; }
-.plan-shape.plan-wet { fill: var(--plan-wet); stroke-dasharray: 3 2.5; }
-.plan-shape.plan-glass { fill: var(--plan-glass); stroke: var(--plan-glass); }
-.plan-shape.plan-niche { fill: var(--plan-grid-strong); stroke-dasharray: 2 2; }
-.plan-glassline { fill: none; stroke: var(--plan-glass); stroke-width: 2.4; stroke-linecap: round; }
-.plan-opening-gap { fill: var(--plan-floor); stroke: var(--plan-wall); stroke-width: 0.6; }
-.plan-swing { fill: none; stroke: var(--plan-stroke); stroke-width: 0.9; stroke-dasharray: 3 2.5; }
-.plan-opening.plan-selected .plan-opening-gap { stroke: var(--primary); stroke-width: 2; }
-.plan-opening.plan-selected .plan-swing { stroke: var(--primary); }
-.plan-hit { fill: transparent; stroke: none; }
-.plan-hit-selected { stroke: var(--primary); stroke-width: 1.6; }
-.plan-hit-warn { stroke: var(--plan-warn); stroke-width: 2; stroke-dasharray: 5 3; fill: color-mix(in oklab, var(--plan-warn) 12%, transparent); }
-.plan-dim line { stroke: var(--plan-dim); stroke-width: 0.6; }
-.plan-dim text, .plan-label {
+.plan-wall {
+  fill: var(--plan-wall);
+}
+.plan-floor {
+  fill: var(--plan-floor);
+}
+.plan-grid {
+  fill: none;
+  stroke: var(--plan-grid);
+  stroke-width: 0.3;
+}
+.plan-grid-strong {
+  stroke: var(--plan-grid-strong);
+  stroke-width: 0.5;
+}
+.plan-shape {
+  fill: var(--plan-fill);
+  stroke: var(--plan-stroke);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+}
+.plan-shape.plan-wet {
+  fill: var(--plan-wet);
+  stroke-dasharray: 3 2.5;
+}
+.plan-shape.plan-glass {
+  fill: var(--plan-glass);
+  stroke: var(--plan-glass);
+}
+.plan-shape.plan-niche {
+  fill: var(--plan-grid-strong);
+  stroke-dasharray: 2 2;
+}
+.plan-glassline {
+  fill: none;
+  stroke: var(--plan-glass);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.plan-opening-gap {
+  fill: var(--plan-floor);
+  stroke: var(--plan-wall);
+  stroke-width: 0.6;
+}
+.plan-swing {
+  fill: none;
+  stroke: var(--plan-stroke);
+  stroke-width: 0.9;
+  stroke-dasharray: 3 2.5;
+}
+.plan-opening.plan-selected .plan-opening-gap {
+  stroke: var(--primary);
+  stroke-width: 2;
+}
+.plan-opening.plan-selected .plan-swing {
+  stroke: var(--primary);
+}
+.plan-hit {
+  fill: transparent;
+  stroke: none;
+}
+.plan-hit-selected {
+  stroke: var(--primary);
+  stroke-width: 1.6;
+}
+.plan-hit-warn {
+  stroke: var(--plan-warn);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+  fill: color-mix(in oklab, var(--plan-warn) 12%, transparent);
+}
+.plan-dim line {
+  stroke: var(--plan-dim);
+  stroke-width: 0.6;
+}
+.plan-dim text,
+.plan-label {
   fill: var(--plan-dim);
   font-weight: 600;
   paint-order: stroke;
@@ -198,16 +257,61 @@
   stroke-width: 3px;
   stroke-linejoin: round;
 }
-.plan-label { fill: var(--plan-stroke); }
-.plan-dim-selected .plan-dim line { stroke: var(--primary); }
-.plan-dim-selected .plan-dim text { fill: var(--primary); }
+.plan-label {
+  fill: var(--plan-stroke);
+}
+.plan-dim-selected .plan-dim line {
+  stroke: var(--primary);
+}
+.plan-dim-selected .plan-dim text {
+  fill: var(--primary);
+}
 
 /* --------------------------------------------------------------------- print */
-.print-only { display: none; }
+.tap-swatch[data-finish="chroom"] {
+  background: linear-gradient(135deg, #f6f7f8, #a4acb2, #f6f7f8);
+}
+.tap-swatch[data-finish="nikkel"] {
+  background: #b9b3a8;
+}
+.tap-swatch[data-finish="goud"] {
+  background: #c8a45a;
+}
+.tap-swatch[data-finish="koper"] {
+  background: #b8754a;
+}
+.tap-swatch[data-finish="carbon-black"] {
+  background: #3b3b3d;
+}
+.tap-swatch[data-finish="mat-zwart"] {
+  background: #161616;
+}
+.tap-swatch[data-finish="none"] {
+  background: var(--muted-foreground);
+}
+.plan-fitting {
+  fill: var(--primary);
+  stroke: var(--plan-floor);
+  stroke-width: 1;
+}
+.print-only {
+  display: none;
+}
 @media print {
-  @page { size: A4; margin: 12mm; }
-  body { background: white; }
-  .no-print { display: none !important; }
-  .print-only { display: block !important; }
-  .print-break-avoid { break-inside: avoid; }
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  body {
+    background: white;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-break-avoid {
+    break-inside: avoid;
+  }
 }

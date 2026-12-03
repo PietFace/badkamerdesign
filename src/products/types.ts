@@ -25,6 +25,8 @@ export interface SceneMaterials {
 }
 
 export interface Render3DProps {
+  /** A fitting-specific shape is rendered by the scene instead of the default tap. */
+  hideDefaultTap?: boolean;
   /**
    * Size in cm. Draw around x = 0 and z = 0 with the back (wall side) at
    * z = -d/2 and the underside at y = 0; the scene handles position, rotation
@@ -48,7 +50,11 @@ export interface ProductTypeDef {
   ranges: { width: Range; depth: Range; height: Range };
   /** Quick-pick widths shown as buttons. */
   widthPresets?: number[];
-  variants?: { id: string; label: string; size?: Partial<{ width: number; depth: number; height: number }> }[];
+  variants?: {
+    id: string;
+    label: string;
+    size?: Partial<{ width: number; depth: number; height: number }>;
+  }[];
   /** Hangs on the wall: the mounting height is editable. */
   wallMounted: boolean;
   /** Takes up floor space: counts for overlap and door-swing warnings. */
